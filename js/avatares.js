@@ -262,6 +262,61 @@ window.Avatares = (() => {
           ${lagrima(34, 62)}
         </g>`;
       }
+    },
+    {
+      id: 'capivara', nome: 'Capivara Sem Stress',
+      svg: () => `
+        <ellipse cx="60" cy="108" rx="54" ry="11" fill="#2a7fb5" ${c}/>
+        <g class="av-fumo"><circle cx="13" cy="86" r="5" fill="#d9f1ff" opacity=".85"/><circle cx="21" cy="76" r="3.5" fill="#d9f1ff" opacity=".85"/></g>
+        <g class="av-corpo av-flutua">
+          <g class="av-continencia" style="transform-origin:35px 42px"><ellipse cx="29" cy="38" rx="7" ry="8" fill="#8a5a33" ${c}/><ellipse cx="29" cy="39" rx="3" ry="4" fill="#e8a98a"/></g>
+          <ellipse cx="91" cy="38" rx="7" ry="8" fill="#8a5a33" ${c}/><ellipse cx="91" cy="39" rx="3" ry="4" fill="#e8a98a"/>
+          <path d="M20 66 Q20 30 60 30 Q100 30 100 66 V96 Q100 114 60 114 Q20 114 20 96Z" fill="#b98a5a" ${c}/>
+          <path d="M33 84 Q33 64 60 64 Q87 64 87 84 V96 Q87 110 60 110 Q33 110 33 96Z" fill="#d3aa7c" ${c}/>
+          <path d="M47 72 Q60 65 73 72 Q73 82 60 82 Q47 82 47 72Z" fill="#5b3a22" ${c}/>
+          <ellipse cx="54.5" cy="74" rx="2.4" ry="3" fill="${T}"/><ellipse cx="65.5" cy="74" rx="2.4" ry="3" fill="${T}"/>
+          ${olho(36, 56, 7)}${olho(84, 56, 7)}
+          <path d="M27.5 55 A8.5 8.5 0 0 1 44.5 55Z" fill="#9c7046" ${c}/><path d="M75.5 55 A8.5 8.5 0 0 1 92.5 55Z" fill="#9c7046" ${c}/>
+          <g class="av-masca">${boca(60, 93, 0.75, `<path d="M-10 -3 Q-5 4 0 -2 Q5 4 10 -3" fill="none" stroke="${T}" stroke-width="3" stroke-linecap="round"/><rect x="-4.5" y="0" width="9" height="8" rx="1.5" fill="#fff" stroke="${T}" stroke-width="2"/><path d="M0 0 V8" stroke="${T}" stroke-width="1.5"/>`)}</g>
+          <g class="av-balanca" style="transform-origin:60px 31px">
+            <circle cx="60" cy="20" r="12" fill="#ff9f1c" ${c}/>
+            <path d="M60 9 q7 -9 15 -3 q-7 7 -15 3Z" fill="#3fa34d" ${c}/>
+            <path d="M53 15 q3 -4 7 -4" stroke="#ffd08a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          </g>
+          ${lagrima(28, 64)}
+        </g>
+        <path d="M6 108 Q60 97 114 108 Q114 120 60 120 Q6 120 6 108Z" fill="#4db4e8" opacity=".9"/>
+        <path class="av-traco" d="M10 108 Q60 98 110 108" fill="none" stroke="#d9f1ff" stroke-width="3" stroke-dasharray="5 7" stroke-linecap="round"/>`
+    },
+    {
+      /* Vilão espacial de capacete, capa e respiração pesada: desenho original, só a piscar o olho ao género */
+      id: 'lorde', nome: 'Lorde Asmático',
+      svg: () => `
+        <circle class="av-pulsa" cx="60" cy="64" r="46" fill="#e0123c" opacity=".3"/>
+        <g class="av-balanca" style="transform-origin:60px 70px"><path d="M32 72 Q12 96 14 118 H106 Q108 96 88 72Z" fill="#8a1730" ${c}/></g>
+        <g class="av-corpo">
+          <path d="M41 118 V90 Q41 80 60 80 Q79 80 79 90 V118Z" fill="#3b3557" ${c}/>
+          <rect x="49" y="93" width="22" height="14" rx="3" fill="#15101f" stroke="#a9a2cf" stroke-width="1.5"/>
+          <circle class="av-luz" cx="54.5" cy="98" r="2.4" fill="#ff3d3d"/><circle class="av-brilho" cx="60" cy="98" r="2.4" fill="#3ddc84"/><rect x="63.5" y="96" width="5" height="4" rx="1" fill="#4cc9f0"/>
+          <path d="M52 103.5 H68" stroke="#a9a2cf" stroke-width="1.5"/>
+          <path d="M24 58 Q24 12 60 12 Q96 12 96 58 L104 80 Q60 94 16 80Z" fill="#3b3557" ${c}/>
+          <path d="M36 30 Q44 19 57 18" stroke="#a9a2cf" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+          <path d="M60 12 V30" stroke="${T}" stroke-width="2.5"/>
+          <path d="M32 52 Q60 38 88 52 V70 Q60 86 32 70Z" fill="#6a6388" ${c}/>
+          ${olho(46, 59, 9)}${olho(74, 59, 9)}
+          <path d="M33 46 L55 53 M87 46 L65 53" stroke="${T}" stroke-width="5.5" stroke-linecap="round"/>
+          <circle cx="33" cy="73" r="4.5" fill="#a9a2cf" ${c}/><circle cx="87" cy="73" r="4.5" fill="#a9a2cf" ${c}/>
+          ${boca(60, 76, 0.8, `<path d="M-9 -5 H9 L13 7 H-13Z" fill="#15101f" stroke="#cfc9ea" stroke-width="1.8" stroke-linejoin="round"/><path d="M-4.5 -5 L-6.5 7 M0 -5 V7 M4.5 -5 L6.5 7" stroke="#cfc9ea" stroke-width="1.6"/>`)}
+          ${lagrima(34, 68)}
+        </g>
+        <g class="av-acena" style="transform-origin:95px 102px">
+          <path d="M95 100 L112 42" stroke="#ff2d2d" stroke-width="8" stroke-linecap="round"/>
+          <path d="M95 100 L112 42" stroke="#ffe1e1" stroke-width="3" stroke-linecap="round"/>
+          <path d="M92.5 110 L96 97" stroke="#a9a2cf" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="93" cy="106" r="6" fill="#3b3557" ${c}/>
+        </g>
+        <g class="av-fumo"><circle cx="40" cy="88" r="4.5" fill="#e6e0f7"/><circle cx="33" cy="82" r="3" fill="#e6e0f7"/></g>
+        <g transform="translate(120 0) scale(-1 1)"><g class="av-fumo" style="animation-delay:-.7s"><circle cx="40" cy="88" r="4.5" fill="#e6e0f7"/><circle cx="33" cy="82" r="3" fill="#e6e0f7"/></g></g>`
     }
   ];
 

@@ -50,6 +50,8 @@ window.MULTIVERSO = {
    *           'todos'   -> toda a gente da família
    *           ['A', 'B', 'C'] -> respostas escritas por ti
    *   {A1} e {A2} são trocados pelo nome do primeiro e do segundo adulto.
+   * As perguntas sobre as crianças são sempre pela positiva: quem ajuda, quem é o mais corajoso, quem resiste menos ao banho.
+   * No jogo, em «Configurar > Ordem do jogo», podes mudar a ordem, deixar perguntas de fora e passar duelos de uma ronda para outra.
    */
   rondas: [
     {
@@ -59,8 +61,8 @@ window.MULTIVERSO = {
       perguntas: [
         { texto: 'Qual dos filhos é o mais «paz e amor» e nunca se mete em sarilhos', opcoes: 'filhos' },
         { texto: 'Quem era capaz de largar tudo para ir viver numa carrinha pão-de-forma', opcoes: 'adultos' },
-        { texto: 'Qual dos filhos já fez a birra mais épica num sítio público', opcoes: 'filhos' },
-        { texto: 'Quem canta mais alto (e pior) no carro', opcoes: 'todos' }
+        { texto: 'Qual dos filhos é o primeiro a ir ajudar na cozinha', opcoes: 'filhos' },
+        { texto: 'Quem canta mais alto no carro', opcoes: 'todos' }
       ],
       duelos: ['woodstock', 'carapedra']
     },
@@ -70,9 +72,9 @@ window.MULTIVERSO = {
       lema: 'Há muito pouco tempo, numa sala muito perto daqui…',
       perguntas: [
         { texto: 'Qual dos filhos fez cocó para cima do {A1}', opcoes: 'filhos' },
-        { texto: 'Quem é o lado negro da Força lá de casa, o que manda mesmo', opcoes: 'todos' },
+        { texto: 'Quem é o Mestre Jedi lá de casa, o que tem sempre a última palavra', opcoes: 'todos' },
         { texto: 'Quem adormece primeiro no sofá a meio do filme', opcoes: 'adultos' },
-        { texto: 'Qual dos jovens aprendizes demora mais a sair de casa de manhã', opcoes: 'filhos' }
+        { texto: 'Qual dos jovens aprendizes resiste menos à hora do banho', opcoes: 'filhos' }
       ],
       duelos: ['forca', 'estrela']
     },
@@ -83,8 +85,8 @@ window.MULTIVERSO = {
       perguntas: [
         { texto: 'Quem era capaz de tomar um segundo pequeno-almoço todos os dias', opcoes: 'adultos' },
         { texto: 'Qual dos filhos anda sempre descalço pela casa', opcoes: 'filhos' },
-        { texto: 'Quem fica invisível, como se tivesse posto o anel, quando é preciso pôr a mesa', opcoes: 'todos' },
-        { texto: 'Quem nunca trocaria o sofá por uma aventura', opcoes: 'todos' }
+        { texto: 'Quem põe a mesa para o banquete sem ninguém pedir', opcoes: 'todos' },
+        { texto: 'Quem é o primeiro a alinhar numa aventura', opcoes: 'todos' }
       ],
       duelos: ['pequenoalmoco', 'precioso']
     },
@@ -94,17 +96,16 @@ window.MULTIVERSO = {
       lema: 'Fita na cabeça, lama na cara e nenhuma missão fica por cumprir.',
       perguntas: [
         { texto: 'Quem é o comandante lá de casa, o que dá as ordens todas', opcoes: 'todos' },
-        { texto: 'Qual dos recrutas deserta primeiro quando é hora de arrumar o quarto', opcoes: 'filhos' },
+        { texto: 'Qual dos recrutas tem o quarto mais arrumado, pronto para a revista', opcoes: 'filhos' },
         { texto: 'Quem sobrevivia mais tempo sozinho na selva', opcoes: 'todos' },
-        { texto: 'Qual dos filhos já fugiu dos pais numa loja ou no meio da rua', opcoes: 'filhos' }
+        { texto: 'Qual dos recrutas é o mais corajoso e não tem medo de nada', opcoes: 'filhos' }
       ],
       duelos: ['campominado', 'interrogatorio']
     }
   ],
 
-  /* Os duelos da ronda final (o último vale a dobrar) e os duelos de reserva (aparecem no Mapa). */
-  duelos_finais: ['poseidon', 'electroboost'],
-  reserva: ['linguasogra', 'serpentinas', 'mumia', 'tromba', 'polegares'],
+  /* Os duelos da ronda final (o último vale a dobrar). Os duelos que não estão em nenhuma ronda nem na final ficam de reserva, no Mapa. */
+  duelos_finais: ['pokerface', 'poseidon', 'electroboost'],
 
   /*
    * Os duelos. Em cada duelo, cada família escolhe (ou sorteia) UM jogador.
@@ -218,6 +219,25 @@ window.MULTIVERSO = {
      * Desafio de Poseidon: só adultos. O texto abaixo é genérico.
      * Escreve aqui as regras e o material verdadeiros do desafio.
      */
+    /*
+     * Pokerface: aqui não há ordem de chegada. Ganham pontos as famílias que adivinharem quem comeu picante.
+     * pontuacao: 'palpites' faz o jogo pedir quantos palpites cada família acertou (de 0 a `palpites`),
+     * e cada palpite certo vale `pontosPalpite` pontos.
+     */
+    pokerface: {
+      nome: 'Pokerface', icone: '🌶️',
+      base: null,
+      jogadores: 'adulto', tempo: 0,
+      pontuacao: 'palpites', palpites: 3, pontosPalpite: 100,
+      material: ['4 tostas pequenas', 'Ketchup', 'Algo muito picante: piripíri, malagueta ou molho picante', 'Leite ou pão para apagar o fogo'],
+      regras: [
+        'Às escondidas, prepara-se uma tosta por jogador, com um pingo de ketchup. Por baixo do pingo pode estar, ou não, algo muito picante.',
+        'Cada família envia um adulto. Os quatro comem a tosta ao mesmo tempo e mantêm a pokerface: cara séria e nem uma palavra.',
+        'Cada família vota nos três jogadores das outras famílias: comeu picante ou não comeu?',
+        'No fim revela-se a verdade. Cada palpite certo vale 100 pontos para a família que acertou.'
+      ],
+      nota: 'Só adultos, e só quem quiser. Cuidado com alergias e com quem não pode comer picante.'
+    },
     poseidon: {
       nome: 'Desafio de Poseidon, Deus dos Mares', icone: '🔱',
       base: null,
@@ -314,6 +334,7 @@ window.MULTIVERSO = {
    * Anomalias: cartas de caos tiradas à sorte entre as perguntas e os duelos.
    * efeito: 'robin' | 'imposto' | 'ajuda' | 'dobro' | 'sorte' são aplicados pelo jogo;
    *         sem efeito, o Guardião do Portal aplica à mão com os botões do placar.
+   * sempre: true garante que a carta sai numa das rondas (as outras saem à sorte).
    */
   anomalias: [
     { titulo: 'Robin dos Bosques Interdimensional', texto: 'A família em último lugar rouba 100 pontos à que vai à frente.', efeito: 'robin' },
@@ -322,7 +343,7 @@ window.MULTIVERSO = {
     { titulo: 'Realidade a Dobrar', texto: 'O próximo duelo vale o dobro dos pontos.', efeito: 'dobro' },
     { titulo: 'Portal da Sorte', texto: 'O portal cospe 100 pontos para uma família escolhida ao acaso.', efeito: 'sorte' },
     { titulo: 'Troca de Universos', texto: 'No próximo duelo, cada família joga com um jogador emprestado pela família à sua direita no placar.' },
-    { titulo: 'Grito de Guerra', texto: 'Cada família tem 20 segundos para inventar o grito de guerra do seu universo. O melhor, por aplausos, vale 100 pontos.' },
+    { titulo: 'Salmão Feliz', texto: 'Tirem o Salmão Feliz da caixa! Cada família envia um jogador e joga-se uma ronda. A primeira família a ficar sem cartas ganha 100 pontos.', sempre: true },
     { titulo: 'Mão Trocada', texto: 'No próximo duelo, toda a gente joga com a mão má atrás das costas ou com um olho tapado. O Guardião do Portal decide.' },
     { titulo: 'Crianças ao Poder', texto: 'No próximo duelo, são as crianças que escolhem quem joga pelas famílias adversárias.' },
     { titulo: 'Suborno ao Guardião', texto: 'A primeira família a trazer uma bebida ou um petisco ao Guardião do Portal ganha 50 pontos.' }
