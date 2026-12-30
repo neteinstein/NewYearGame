@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiverso da Loucura</title>
+<meta name="claude:search" content="Jogo de festa de passagem de ano para quatro famílias, em português de Portugal, apresentado como um conjunto de diapositivos para partilhar do computador para a televisão. O apresentador configura famílias, avatares e jogadores, faz perguntas sobre cada família, lança duelos com música assustadora e cronómetro, tira cartas de anomalia e mantém o placar. Visual de multiverso em colapso com portais de faíscas. Party game, quiz de família, battle royale de brincadeira, scoreboard.">
+<meta name="description" content="Multiverso da Loucura: o jogo de passagem de ano para quatro famílias, com perguntas, duelos, anomalias e placar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almendra:wght@700&family=Anton&family=Black+Ops+One&family=Creepster&family=Orbitron:wght@700;900&family=Rubik:wght@400;500;700;900&family=Shrikhand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-universo="multi">
+
+<div id="cenario" aria-hidden="true">
+  <div class="cen cen-multi"></div>
+  <div class="cen cen-hippie"><i></i></div>
+  <div class="cen cen-espaco"></div>
+  <div class="cen cen-hobbit"><i></i><b></b></div>
+  <div class="cen cen-tropa"></div>
+  <div class="cen cen-terror"></div>
+</div>
+<canvas id="fundo" aria-hidden="true"></canvas>
+
+<div id="palco">
+  <div id="cena">
+    <header id="topo"></header>
+    <main id="slide" class="slide"></main>
+    <footer id="placar" aria-label="Placar"></footer>
+    <div id="aviso" role="status" aria-live="polite"></div>
+    <div id="janela" hidden></div>
+  </div>
+</div>
+
+<div id="estilhaco" aria-hidden="true"></div>
+<div id="clarao" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:24px sans-serif">O Multiverso da Loucura precisa de JavaScript para funcionar.</p></noscript>
+
+<script src="js/data.js"></script>
+<script src="js/avatares.js"></script>
+<script src="js/fundo.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
