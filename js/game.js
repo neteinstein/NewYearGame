@@ -1,13 +1,14 @@
 /*
  * Multiverso da Loucura — motor do jogo.
- * O jogo é uma sequência de diapositivos (ROTEIRO) construída a partir de js/data.js.
+ * O jogo é uma sequência de diapositivos (ROTEIRO) construída a partir de js/data.js e do plano escolhido na configuração
+ * (ordem das rondas, perguntas que entram, duelos de cada ronda).
  * O estado (famílias, pontos, onde vamos) fica guardado no browser, por isso um F5 não estraga a festa.
  */
 (() => {
   'use strict';
 
   const D = window.MULTIVERSO, Som = window.Som, Fundo = window.Fundo, Fx = window.Fx, Av = window.Avatares;
-  const CHAVE = 'multiverso-da-loucura:v1';
+  const CHAVE = 'multiverso-da-loucura:v2';
   const ORD = ['1.º', '2.º', '3.º', '4.º'];
   const TECLAS_CHOQUE = ['q', 'c', 'm', 'p'];
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,55 +22,100 @@
 
   /* ================= Roteiro ================= */
   const ROTEIRO = [];
-  const FINAIS = D.duelos_finais || (D.duelo_final ? [D.duelo_final] : []);
-  (() => {
+  let IDX_FIM = 0, DUELOS_PRINCIPAIS = [];
+
+  /* O plano por omissão: o que está em js/data.js, pela ordem em que lá está */
+  function planoNovo() {
+    return {
+      rondas: D.rondas.map((r, i) => ({ r: i, on: true, anomalia: true, perguntas: r.perguntas.map((q, n) => ({ n, on: true })), duelos: [...r.duelos] })),
+      finais: [...(D.duelos_finais || (D.duelo_final ? [D.duelo_final] : []))]
+    };
+  }
+  /* Aproveita o que der de um plano guardado e completa o resto (por exemplo, se o js/data.js mudou entretanto) */
+  function arranjarPlano(p) {
+    const base = planoNovo();
+    if (!p || !Array.isArray(p.rondas)) return base;
+    const usados = new Set(), duelos = l => (Array.isArray(l) ? l : []).filter(d => D.duelos[d] && !usados.has(d) && usados.add(d));
+    const rondas = [];
+    for (const pr of p.rondas) {
+      if (!pr || !D.rondas[pr.r] || rondas.some(x => x.r === pr.r)) continue;
+      const total = D.rondas[pr.r].perguntas.length, vistas = new Set(), perguntas = [];
+      for (const q of Array.isArray(pr.perguntas) ? pr.perguntas : []) if (q && q.n >= 0 && q.n < total && !vistas.has(q.n)) { vistas.add(q.n); perguntas.push({ n: q.n, on: q.on !== false }); }
+      for (let n = 0; n < total; n++) if (!vistas.has(n)) perguntas.push({ n, on: true });
+      rondas.push({ r: pr.r, on: pr.on !== false, anomalia: pr.anomalia !== false, perguntas, duelos: duelos(pr.duelos) });
+    }
+    for (const b of base.rondas) if (!rondas.some(x => x.r === b.r)) rondas.push({ ...b, duelos: duelos(b.duelos) });
+    return { rondas, finais: duelos(p.finais) };
+  }
+  const rondasAtivas = () => E.plano.rondas.filter(pr => pr.on !== false);
+  /* Os duelos que não estão em nenhuma ronda nem na final ficam de reserva (aparecem no Mapa) */
+  function reserva() {
+    const usados = new Set([...E.plano.rondas.flatMap(r => r.duelos), ...E.plano.finais]);
+    return Object.keys(D.duelos).filter(d => !usados.has(d));
+  }
+
+  /* Constrói os diapositivos pela ordem do plano. Os ids não dependem da ordem, para os resultados já dados não se perderem. */
+  function construirRoteiro() {
+    const aqui = E.onde || (ROTEIRO[E.idx] && ROTEIRO[E.idx].id);
+    ROTEIRO.length = 0;
     const p = s => ROTEIRO.push(s);
     p({ id: 'titulo', tipo: 'titulo' });
     p({ id: 'config', tipo: 'config' });
     p({ id: 'familias', tipo: 'familias', passos: D.familias.length - 1 });
     p({ id: 'regras', tipo: 'regras' });
-    D.rondas.forEach((r, i) => {
-      p({ id: `r${i}`, tipo: 'ronda', ronda: i });
-      r.perguntas.forEach((q, j) => p({ id: `r${i}p${j}`, tipo: 'pergunta', ronda: i, n: j }));
-      p({ id: `r${i}a`, tipo: 'anomalia', ronda: i });
-      r.duelos.forEach(d => p({ id: `r${i}d-${d}`, tipo: 'duelo', ronda: i, duelo: d }));
-      p({ id: `r${i}c`, tipo: 'classificacao', ronda: i });
+    const ativas = rondasAtivas();
+    ativas.forEach((pr, k) => {
+      const i = pr.r, num = k + 1, qs = pr.perguntas.filter(q => q.on);
+      p({ id: `r${i}`, tipo: 'ronda', ronda: i, num, total: ativas.length, perguntas: qs.length, anomalia: pr.anomalia, duelos: pr.duelos.length });
+      qs.forEach((q, j) => p({ id: `r${i}p${q.n}`, tipo: 'pergunta', ronda: i, num, n: q.n, ordem: j + 1, de: qs.length }));
+      if (pr.anomalia) p({ id: `r${i}a`, tipo: 'anomalia', ronda: i, num });
+      pr.duelos.forEach(d => p({ id: `d-${d}`, tipo: 'duelo', ronda: i, num, duelo: d }));
+      p({ id: `r${i}c`, tipo: 'classificacao', ronda: i, num });
     });
-    p({ id: 'final', tipo: 'final' });
-    FINAIS.forEach((d, i) => p({ id: `final-${d}`, tipo: 'duelo', duelo: d, final: true, dobro: i === FINAIS.length - 1 }));
+    const fin = E.plano.finais;
+    if (fin.length) {
+      p({ id: 'final', tipo: 'final' });
+      fin.forEach((d, i) => p({ id: `d-${d}`, tipo: 'duelo', duelo: d, final: true, dobro: i === fin.length - 1 }));
+    }
     p({ id: 'podio', tipo: 'podio', passos: 4 });
     p({ id: 'fim', tipo: 'fim' });
-    D.reserva.forEach(d => p({ id: `x-${d}`, tipo: 'duelo', duelo: d, extra: true }));
-  })();
-  const IDX_FIM = ROTEIRO.findIndex(s => s.id === 'fim');
-  const DUELOS_PRINCIPAIS = ROTEIRO.filter(s => s.tipo === 'duelo' && !s.extra);
+    // de reserva: os duelos das rondas que ficaram de fora e os que não estão em lado nenhum
+    [...E.plano.rondas.filter(pr => pr.on === false).flatMap(pr => pr.duelos), ...reserva()].forEach(d => p({ id: `d-${d}`, tipo: 'duelo', duelo: d, extra: true }));
+    IDX_FIM = ROTEIRO.findIndex(s => s.id === 'fim');
+    DUELOS_PRINCIPAIS = ROTEIRO.filter(s => s.tipo === 'duelo' && !s.extra);
+    const k = aqui ? ROTEIRO.findIndex(s => s.id === aqui) : -1;
+    if (k >= 0) E.idx = k; else if (!(E.idx >= 0 && E.idx < ROTEIRO.length)) { E.idx = 0; E.passo = 0; }
+    E.onde = ROTEIRO[E.idx].id; E.voltar = null;
+  }
 
   /* ================= Estado ================= */
   let E;
   let placarSujo = true, janelaAberta = null, sorteando = false, anomaliaNova = null;
+  let cfgVista = 'familias';   // separador aberto na configuração: 'familias' ou 'ordem'
   const limpezas = [];   // coisas a desligar quando se muda de diapositivo
 
   function estadoNovo() {
     return {
-      v: 1,
+      v: 2,
       familias: D.familias.map(f => ({ id: f.id, nome: f.nome, tema: f.tema, avatar: f.avatar, adultos: [...f.adultos], criancas: [...f.criancas] })),
-      idx: 0, passo: 0,
+      idx: 0, passo: 0, onde: 'titulo', plano: planoNovo(),
       pontos: Object.fromEntries(D.familias.map(f => [f.id, 0])),
       historico: [], perguntas: {}, duelos: {}, anomalias: {}, dobro: false, jogou: {}, voltar: null
     };
   }
   function guardar() { try { localStorage.setItem(CHAVE, JSON.stringify(E)); } catch (e) { /* sem armazenamento: o jogo continua */ } }
   function carregar(dados) {
-    let s = dados && dados.v === 1 ? dados : null;
+    let s = dados && dados.v === 2 ? dados : null;
     if (!s) try { s = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { s = null; }
     E = estadoNovo();
-    if (s && s.v === 1) {
+    if (s && s.v === 2) {
       Object.assign(E, s);
       const ok = Array.isArray(E.familias) && E.familias.length === D.familias.length && D.familias.every(f => E.familias.some(x => x.id === f.id));
       if (!ok) E.familias = estadoNovo().familias;
       for (const f of D.familias) if (typeof E.pontos[f.id] !== 'number') E.pontos[f.id] = 0;
-      if (!(E.idx >= 0 && E.idx < ROTEIRO.length)) { E.idx = 0; E.passo = 0; }
     }
+    E.plano = arranjarPlano(E.plano);
+    construirRoteiro();
   }
 
   const atual = () => ROTEIRO[E.idx];
@@ -156,7 +202,21 @@
     atualizarPlacar();
   }
 
+  /* Nas perguntas sobre uma família, ela não responde: sai do placar. Só volta se ficar com os pontos por ninguém ter acertado. */
+  function familiaFora(s) {
+    if (!s || s.tipo !== 'pergunta') return null;
+    const rec = E.perguntas[s.id];
+    if (rec && rec.atribuido && !(rec.acertaram || []).length) return null;
+    return D.rondas[s.ronda].familia;
+  }
+  function ajustarPlacar() {
+    const fora = familiaFora(atual());
+    $('#placar').classList.toggle('tres', !!fora);
+    $$('#placar .cartao').forEach(c => { c.hidden = c.dataset.fam === fora; });
+  }
+
   function atualizarPlacar(mud, semFesta) {
+    ajustarPlacar();
     const rk = ranking(), max = rk[0].pts;
     for (const { f, pts, lugar } of rk) {
       const el = $(`#placar .cartao[data-fam="${f.id}"]`);
@@ -365,18 +425,27 @@
 
   function confirmarDuelo() {
     const s = atual(), rec = recDuelo(s);
-    if (s.tipo !== 'duelo' || rec.atribuido || !rec.ordem.length) return;
+    if (s.tipo !== 'duelo' || rec.atribuido) return;
+    const d = D.duelos[s.duelo], porPalpites = d.pontuacao === 'palpites', pal = rec.palpites || {};
+    if (!(porPalpites ? Object.keys(pal).length : rec.ordem.length)) return;
     const dob = ehDobro(s, rec), mud = {};
-    rec.ordem.forEach((id, i) => { mud[id] = (D.pontos.duelo[i] || 0) * (dob ? 2 : 1); });
+    let melhores;   // quem ganhou: a família da frente ou, nos palpites, as que mais acertaram
+    if (porPalpites) {
+      const vale = (d.pontosPalpite || 100) * (dob ? 2 : 1), max = Math.max(0, ...Object.values(pal));
+      fams().forEach(f => { if (pal[f.id]) mud[f.id] = pal[f.id] * vale; });
+      melhores = fams().filter(f => max > 0 && pal[f.id] === max);
+    } else {
+      rec.ordem.forEach((id, i) => { mud[id] = (D.pontos.duelo[i] || 0) * (dob ? 2 : 1); });
+      melhores = [fam(rec.ordem[0])];
+    }
     const dobroAntes = E.dobro;
     rec.dobroFinal = dob; rec.atribuido = true;
     if (!s.dobro) E.dobro = false;
     Relogio.parar();
-    const v = fam(rec.ordem[0]);
     Som.musica('lobby');
-    pontuar(mud, `duelo «${D.duelos[s.duelo].nome}»`, { slide: s.id, dobroAntes });
-    Som.aplausos(); Fx.confetes(170, [v.cor, '#ffffff', '#ffc94a']);
-    avisar(`${v.nome} ganha o duelo!`);
+    pontuar(mud, `duelo «${d.nome}»`, { slide: s.id, dobroAntes });
+    if (melhores.length) { Som.aplausos(); Fx.confetes(170, [...melhores.map(f => f.cor), '#ffffff', '#ffc94a']); } else Som.errado();
+    avisar(!melhores.length ? 'Ninguém acertou. Pokerface perfeita!' : melhores.length === 1 ? `${melhores[0].nome} ganha o duelo!` : `Empate: ${melhores.map(curtoFam).join(', ')}!`);
     mostrar(0, true);
   }
 
@@ -407,7 +476,10 @@
     const usadas = Object.values(E.anomalias).map(a => a.i);
     let livres = D.anomalias.map((_, i) => i).filter(i => !usadas.includes(i));
     if (!livres.length) livres = D.anomalias.map((_, i) => i);
-    const i = acaso(livres);
+    // as cartas marcadas com `sempre` saem de certeza: quando já só sobram portais para elas, é uma delas que sai
+    const porAbrir = ROTEIRO.filter((x, k) => k >= E.idx && x.tipo === 'anomalia' && !E.anomalias[x.id]).length;
+    const certas = livres.filter(k => D.anomalias[k].sempre);
+    const i = acaso(certas.length && certas.length >= porAbrir ? certas : livres);
     $('#slide').classList.add('a-abrir');
     Som.musica(null, 0.3); Som.portal(1.7); Fundo.portal(2.2);
     limpezas.push(adiar(() => {
@@ -495,6 +567,95 @@
   /* ================= Diapositivos ================= */
   const cab = (titulo, sub = '') => `<header class="cab"><h1>${titulo}</h1>${sub ? `<p>${sub}</p>` : ''}</header>`;
 
+  /* Configuração, separador «Famílias e pontos» */
+  function familiasCfgHTML() {
+    return `
+      <div class="config-grelha">${fams().map(f => `
+        <section class="config-fam painel" style="--cor:${f.cor}">
+          <div class="config-topo">
+            <button class="config-avatar" data-acao="escolher-avatar" data-fam="${f.id}">${av(f)}<span>Trocar avatar</span></button>
+            <div class="config-campos">
+              <label for="cfg-nome-${f.id}">Família</label>
+              <input id="cfg-nome-${f.id}" data-campo="nome" data-fam="${f.id}" value="${esc(f.nome)}" maxlength="26" autocomplete="off">
+              <label for="cfg-tema-${f.id}">Tema</label>
+              <input id="cfg-tema-${f.id}" data-campo="tema" data-fam="${f.id}" value="${esc(f.tema)}" maxlength="26" autocomplete="off">
+              <label for="cfg-pts-${f.id}">Pontos</label>
+              <input id="cfg-pts-${f.id}" type="number" inputmode="numeric" min="0" max="99999" step="50" data-pontos="${f.id}" value="${E.pontos[f.id] || 0}" autocomplete="off">
+            </div>
+          </div>
+          ${['adultos', 'criancas'].map(g => `
+            <h2>${g === 'adultos' ? 'Adultos' : 'Crianças'} <small>${f[g].length}</small></h2>
+            <ul class="chips">${f[g].map((n, i) => `<li><span>${esc(n)}</span><button data-acao="cfg-tirar" data-fam="${f.id}" data-grupo="${g}" data-i="${i}" aria-label="Tirar ${esc(n)}">×</button></li>`).join('') || '<li class="vazio">Ninguém</li>'}</ul>
+            <form class="juntar" data-fam="${f.id}" data-grupo="${g}">
+              <input id="cfg-novo-${g}-${f.id}" maxlength="22" autocomplete="off" placeholder="${g === 'adultos' ? 'Nome do adulto' : 'Nome da criança'}" aria-label="${g === 'adultos' ? 'Novo adulto' : 'Nova criança'} da ${esc(f.nome)}">
+              <button class="mini" type="submit">Juntar</button>
+            </form>`).join('')}
+        </section>`).join('')}
+      </div>`;
+  }
+
+  /* Configuração, separador «Ordem do jogo»: uma coluna por ronda e uma para a final e a reserva */
+  const CHEV = { c: 'M4 16l8-9 8 9', b: 'M4 8l8 9 8-9', e: 'M16 4l-9 8 9 8', d: 'M8 4l9 8-9 8' };
+  const QUEM_CURTO = { adulto: 'só adultos', crianca: 'só crianças' };   // quando joga qualquer um, não se diz nada
+  const gruposPlano = () => [...E.plano.rondas.map((_, k) => String(k)), 'f', 'x'];
+  const listaDoGrupo = g => g === 'f' ? E.plano.finais : g === 'x' ? null : E.plano.rondas[+g].duelos;
+  function planoHTML() {
+    const P = E.plano, grupos = gruposPlano();
+    const bt = (acao, dir, rotulo, dados, off) => `<button class="mini seta-mini" data-acao="${acao}" ${dados} data-d="${dir === 'c' || dir === 'e' ? -1 : 1}" aria-label="${rotulo}" title="${rotulo}" ${off ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${CHEV[dir]}" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+    const duelos = (g, lista) => lista.length ? `<ol class="plano-lista">${lista.map((d, j) => {
+      const x = D.duelos[d], gi = grupos.indexOf(g), dados = `data-g="${g}" data-j="${j}"`;
+      return `
+        <li>
+          <span class="plano-txt"><span aria-hidden="true">${x.icone}</span> ${esc(x.nome)}${QUEM_CURTO[x.jogadores] ? `<small>${QUEM_CURTO[x.jogadores]}</small>` : ''}</span>
+          <span class="plano-bts">
+            ${bt('plano-duelo-lado', 'e', 'Passar para a coluna da esquerda', dados, gi === 0)}
+            ${bt('plano-duelo', 'c', 'Jogar mais cedo', dados, g === 'x' || j === 0)}
+            ${bt('plano-duelo', 'b', 'Jogar mais tarde', dados, g === 'x' || j === lista.length - 1)}
+            ${bt('plano-duelo-lado', 'd', 'Passar para a coluna da direita', dados, gi === grupos.length - 1)}
+          </span>
+        </li>`;
+    }).join('')}</ol>` : '<p class="plano-vazio">Sem duelos</p>';
+    return `
+      <div class="plano">
+        ${P.rondas.map((pr, k) => {
+          const r = D.rondas[pr.r], f = fam(r.familia), on = pr.perguntas.filter(q => q.on).length, entra = pr.on !== false;
+          const num = P.rondas.slice(0, k + 1).filter(x => x.on !== false).length;
+          return `
+            <section class="plano-col painel ${entra ? '' : 'fora'}" style="--cor:${f.cor}">
+              <header class="plano-cab">
+                ${av(f)}
+                <div><small>${entra ? `Ronda ${num}` : 'Fora do jogo'}</small><b>${esc(tituloRonda(pr.r))}</b></div>
+                <span class="plano-bts">${bt('plano-ronda', 'e', 'Jogar esta ronda mais cedo', `data-k="${k}"`, k === 0)}${bt('plano-ronda', 'd', 'Jogar esta ronda mais tarde', `data-k="${k}"`, k === P.rondas.length - 1)}</span>
+              </header>
+              <button class="mini plano-ronda-on" data-acao="plano-ronda-on" data-k="${k}" aria-pressed="${entra}">${entra ? 'Esta ronda entra no jogo' : 'Esta ronda fica de fora'}</button>
+              <h2>Perguntas <small>${on} de ${pr.perguntas.length}</small></h2>
+              <ol class="plano-lista">${pr.perguntas.map((q, j) => {
+                const texto = textoPergunta(f, r.perguntas[q.n]), dados = `data-k="${k}" data-j="${j}"`;
+                return `
+                  <li class="${q.on ? '' : 'fora'}">
+                    <span class="plano-txt" title="${esc(texto)}">${esc(texto)}</span>
+                    <span class="plano-bts">
+                      ${bt('plano-perg', 'c', 'Perguntar mais cedo', dados, j === 0)}
+                      ${bt('plano-perg', 'b', 'Perguntar mais tarde', dados, j === pr.perguntas.length - 1)}
+                      <button class="mini" data-acao="plano-perg-on" ${dados} aria-pressed="${q.on}" title="${q.on ? 'Esta pergunta entra no jogo' : 'Esta pergunta fica de fora'}">${q.on ? 'Entra' : 'Fora'}</button>
+                    </span>
+                  </li>`;
+              }).join('')}</ol>
+              <h2>Duelos <small>${pr.duelos.length}</small></h2>
+              ${duelos(String(k), pr.duelos)}
+              <button class="mini plano-anomalia" data-acao="plano-anomalia" data-k="${k}" aria-pressed="${pr.anomalia}">Anomalia antes dos duelos: ${pr.anomalia ? 'sim' : 'não'}</button>
+            </section>`;
+        }).join('')}
+        <section class="plano-col painel" style="--cor:#ff5d6c">
+          <header class="plano-cab"><div><small>Depois das rondas</small><b>Ronda final</b></div></header>
+          <h2>Duelos <small>o último vale a dobrar</small></h2>
+          ${duelos('f', P.finais)}
+          <h2>Reserva <small>ficam no Mapa</small></h2>
+          ${duelos('x', reserva())}
+        </section>
+      </div>`;
+  }
+
   function cartaoUniverso(f, novo) {
     return `
       <article class="uni-cartao u-${f.universo} ${novo ? 'novo' : ''}" style="--cor:${f.cor}">
@@ -537,32 +698,24 @@
     },
 
     config() {
+      const ordem = cfgVista === 'ordem';
       return `
         <div class="config">
-          ${cab('Quem entra no Multiverso?', 'Confirma as famílias, escolhe um avatar para cada uma e diz quem são os adultos e as crianças. Podes voltar aqui quando quiseres, em «Famílias».')}
-          <div class="config-grelha">${fams().map(f => `
-            <section class="config-fam painel" style="--cor:${f.cor}">
-              <div class="config-topo">
-                <button class="config-avatar" data-acao="escolher-avatar" data-fam="${f.id}">${av(f)}<span>Trocar avatar</span></button>
-                <div class="config-campos">
-                  <label for="cfg-nome-${f.id}">Família</label>
-                  <input id="cfg-nome-${f.id}" data-campo="nome" data-fam="${f.id}" value="${esc(f.nome)}" maxlength="26" autocomplete="off">
-                  <label for="cfg-tema-${f.id}">Tema</label>
-                  <input id="cfg-tema-${f.id}" data-campo="tema" data-fam="${f.id}" value="${esc(f.tema)}" maxlength="26" autocomplete="off">
-                </div>
-              </div>
-              ${['adultos', 'criancas'].map(g => `
-                <h2>${g === 'adultos' ? 'Adultos' : 'Crianças'} <small>${f[g].length}</small></h2>
-                <ul class="chips">${f[g].map((n, i) => `<li><span>${esc(n)}</span><button data-acao="cfg-tirar" data-fam="${f.id}" data-grupo="${g}" data-i="${i}" aria-label="Tirar ${esc(n)}">×</button></li>`).join('') || '<li class="vazio">Ninguém</li>'}</ul>
-                <form class="juntar" data-fam="${f.id}" data-grupo="${g}">
-                  <input id="cfg-novo-${g}-${f.id}" maxlength="22" autocomplete="off" placeholder="${g === 'adultos' ? 'Nome do adulto' : 'Nome da criança'}" aria-label="${g === 'adultos' ? 'Novo adulto' : 'Nova criança'} da ${esc(f.nome)}">
-                  <button class="mini" type="submit">Juntar</button>
-                </form>`).join('')}
-            </section>`).join('')}
-          </div>
+          <header class="cab config-cab">
+            <h1>Configurar o Multiverso</h1>
+            <nav class="config-abas" aria-label="O que queres configurar">
+              <button class="aba" data-acao="cfg-vista" data-vista="familias" aria-pressed="${!ordem}">Famílias e pontos</button>
+              <button class="aba" data-acao="cfg-vista" data-vista="ordem" aria-pressed="${ordem}">Ordem do jogo</button>
+            </nav>
+            <p class="dica">${ordem
+              ? `Jogam-se ${rondasAtivas().length} de ${E.plano.rondas.length} rondas: cada uma pode ficar de fora. As setas para cima e para baixo mudam a ordem; as setas para os lados passam um duelo para a coluna vizinha (outra ronda, a final ou a reserva).`
+              : 'Confirma as famílias, os avatares e quem são os adultos e as crianças. Em «Pontos» podes começar com uma pontuação já definida. Voltas aqui quando quiseres, em «Configurar».'}</p>
+          </header>
+          ${ordem ? planoHTML() : familiasCfgHTML()}
           <div class="acoes">
-            <button class="btn sec" data-acao="cfg-repor">Repor as famílias originais</button>
-            <button class="btn sec" data-acao="novo-jogo">Pôr os pontos a zero</button>
+            ${ordem
+              ? '<button class="btn sec" data-acao="plano-repor">Repor a ordem original</button>'
+              : '<button class="btn sec" data-acao="cfg-repor">Repor as famílias originais</button><button class="btn sec" data-acao="novo-jogo">Pôr os pontos a zero</button>'}
             <button class="btn" data-acao="avancar">Tudo pronto</button>
           </div>
         </div>`;
@@ -590,14 +743,14 @@
         <div class="ronda u-${f.universo}" style="--cor:${f.cor}">
           <div class="ronda-portal">${av(f, 'gigante')}</div>
           <div class="ronda-txt">
-            <p class="sobre">Ronda ${s.ronda + 1} de ${D.rondas.length}</p>
+            <p class="sobre">Ronda ${s.num} de ${s.total}</p>
             <h1 class="uni-titulo">${esc(tituloRonda(s.ronda))}</h1>
             <p class="ronda-fam">${esc(f.nome)}</p>
             <p class="lema">${esc(r.lema)}</p>
             <ul class="ronda-plano">
-              <li><b>${r.perguntas.length}</b> perguntas sobre a ${esc(f.nome)}</li>
-              <li><b>1</b> anomalia</li>
-              <li><b>${r.duelos.length}</b> duelos entre as quatro famílias</li>
+              ${s.perguntas ? `<li><b>${s.perguntas}</b> ${s.perguntas === 1 ? 'pergunta' : 'perguntas'} sobre a ${esc(f.nome)}</li>` : ''}
+              ${s.anomalia ? '<li><b>1</b> anomalia</li>' : ''}
+              ${s.duelos ? `<li><b>${s.duelos}</b> ${s.duelos === 1 ? 'duelo' : 'duelos'} entre as quatro famílias</li>` : ''}
             </ul>
           </div>
         </div>`;
@@ -620,7 +773,7 @@
         <div class="perg u-${f.universo}" style="--cor:${f.cor}">
           <header class="perg-cab">
             ${av(f)}
-            <div class="perg-quem"><p class="sobre">Pergunta ${s.n + 1} de ${r.perguntas.length} sobre a</p><h2 class="uni-titulo">${esc(f.nome)}</h2></div>
+            <div class="perg-quem"><p class="sobre">Pergunta ${s.ordem} de ${s.de} sobre a</p><h2 class="uni-titulo">${esc(f.nome)}</h2></div>
             <span class="selo">Vale ${D.pontos.pergunta} pontos</span>
             <button class="relogio-botao" data-acao="relogio" title="Cronómetro de 20 segundos (T)">${relogioHTML(20, true)}</button>
           </header>
@@ -659,6 +812,8 @@
     duelo(s) {
       const d = D.duelos[s.duelo], rec = recDuelo(s), dob = ehDobro(s, rec);
       const pts = D.pontos.duelo.map(p => p * (dob ? 2 : 1));
+      const porPalpites = d.pontuacao === 'palpites', pal = rec.palpites || {}, maxPal = d.palpites || 3, valePal = (d.pontosPalpite || 100) * (dob ? 2 : 1);
+      const marcado = porPalpites ? Object.keys(pal).length > 0 : rec.ordem.length > 0;
       const escolhidos = fams().some(f => rec.jogadores[f.id]);
       const n = DUELOS_PRINCIPAIS.indexOf(s) + 1;
       return `
@@ -687,9 +842,15 @@
                 ${relogioHTML(d.tempo)}
                 <div class="col"><button class="btn" data-acao="relogio" id="btn-relogio">Começar</button><button class="mini" data-acao="relogio-repor">Repor o tempo</button></div>
               </div>` : ''}
-            <h2>${rec.atribuido ? 'Resultado' : !escolhidos ? 'Primeiro, cada família escolhe um jogador' : 'Carrega nas famílias pela ordem de chegada'}</h2>
+            <h2>${rec.atribuido ? 'Resultado' : !escolhidos ? 'Primeiro, cada família escolhe um jogador' : porPalpites ? 'Quantos palpites acertou cada família?' : 'Carrega nas famílias pela ordem de chegada'}</h2>
             <ol class="linhas">${fams().map(f => {
-              const pos = rec.ordem.indexOf(f.id), jog = rec.jogadores[f.id];
+              const pos = rec.ordem.indexOf(f.id), jog = rec.jogadores[f.id], n = pal[f.id];
+              if (porPalpites) return `<li><div class="linha palpites ${n !== undefined ? 'posta' : ''}" style="--cor:${f.cor}">
+                ${av(f)}
+                <span class="linha-txt"><b>${esc(curtoFam(f))}</b><span class="jog ${jog ? 'saiu' : ''}" data-jog="${f.id}">${jog ? esc(jog) : 'Jogador por escolher'}</span></span>
+                <span class="palp" role="group" aria-label="Palpites certos da ${esc(f.nome)}">${Array.from({ length: maxPal + 1 }, (_, k) => `<button class="mini" data-acao="palpite" data-fam="${f.id}" data-n="${k}" aria-pressed="${n === k}" ${rec.atribuido ? 'disabled' : ''}>${k}</button>`).join('')}</span>
+                <span class="linha-lugar">${n !== undefined ? `<small>+${n * valePal}</small>` : ''}</span>
+              </div></li>`;
               return `<li><button class="linha ${pos >= 0 ? 'posta' : ''}" style="--cor:${f.cor}" data-acao="lugar" data-fam="${f.id}" ${rec.atribuido ? 'disabled' : ''}>
                 ${av(f)}
                 <span class="linha-txt"><b>${esc(curtoFam(f))}</b><span class="jog ${jog ? 'saiu' : ''}" data-jog="${f.id}">${jog ? esc(jog) : 'Jogador por escolher'}</span></span>
@@ -701,21 +862,21 @@
               <button class="mini" data-acao="sortear" ${rec.atribuido ? 'disabled' : ''} title="Sortear quem joga (R)">Sortear</button>
               ${d.virtual ? '<button class="mini" data-acao="choque">Choque Virtual</button>' : ''}
               <button class="mini" data-acao="dobro" aria-pressed="${dob}" ${rec.atribuido || s.dobro ? 'disabled' : ''} title="Este duelo vale a dobrar">×2</button>
-              <button class="mini" data-acao="limpar-ordem" ${rec.atribuido || !rec.ordem.length ? 'disabled' : ''}>Limpar</button>
-              <button class="btn" data-acao="confirmar-duelo" ${rec.atribuido || !rec.ordem.length ? 'disabled' : ''}>${rec.atribuido ? 'Pontos dados' : 'Dar os pontos'}</button>
+              <button class="mini" data-acao="limpar-ordem" ${rec.atribuido || !marcado ? 'disabled' : ''}>Limpar</button>
+              <button class="btn" data-acao="confirmar-duelo" ${rec.atribuido || !marcado ? 'disabled' : ''}>${rec.atribuido ? 'Pontos dados' : 'Dar os pontos'}</button>
             </div>
           </aside>
         </div>`;
     },
 
     classificacao(s) {
-      return `<div class="classi">${cab(`Classificação depois da ronda ${s.ronda + 1}`)}${barrasHTML()}</div>`;
+      return `<div class="classi">${cab(`Classificação depois da ronda ${s.num}`)}${barrasHTML()}</div>`;
     },
 
     final() {
       const dobro = D.pontos.duelo.slice(0, 3).map(p => p * 2).join(', ');
-      const n = FINAIS.length, adultos = FINAIS.every(d => D.duelos[d].jogadores === 'adulto');
-      const falta = n > 1 ? `Faltam ${n === 2 ? 'dois' : n} duelos${adultos ? ', só para adultos' : ''}. O último vale a dobrar` : `Falta um duelo${adultos ? ', só para adultos' : ''}, e vale a dobrar`;
+      const FINAIS = E.plano.finais, n = FINAIS.length, adultos = FINAIS.every(d => D.duelos[d].jogadores === 'adulto');
+      const falta = n > 1 ? `Faltam ${['', '', 'dois', 'três', 'quatro'][n] || n} duelos${adultos ? ', só para adultos' : ''}. O último vale a dobrar` : `Falta um duelo${adultos ? ', só para adultos' : ''}, e vale a dobrar`;
       return `
         <div class="final">
           <p class="sobre">Ronda final</p>
@@ -756,14 +917,14 @@
   };
 
   function rotulo(s) {
-    const base = s.ronda !== undefined ? `Ronda ${s.ronda + 1} · ${tituloRonda(s.ronda)}` : '';
+    const base = s.ronda !== undefined ? `Ronda ${s.num} · ${tituloRonda(s.ronda)}` : '';
     switch (s.tipo) {
       case 'titulo': return 'Passagem de Ano';
-      case 'config': return 'Famílias e jogadores';
+      case 'config': return 'Configuração';
       case 'familias': return 'Os quatro universos';
       case 'regras': return 'Regras';
       case 'ronda': return base;
-      case 'pergunta': return `${base} · Pergunta ${s.n + 1} de ${D.rondas[s.ronda].perguntas.length}`;
+      case 'pergunta': return `${base} · Pergunta ${s.ordem} de ${s.de}`;
       case 'anomalia': return `${base} · Anomalia`;
       case 'duelo': return s.extra ? 'Duelo de reserva' : s.final ? `Ronda final · ${s.dobro ? 'Duelo a dobrar' : 'Duelo'}` : `${base} · Duelo`;
       case 'classificacao': return `${base} · Classificação`;
@@ -790,7 +951,7 @@
         <button data-acao="mapa" title="Mapa do jogo (M)">Mapa</button>
         <button data-acao="classificacao" title="Classificação (C)">Classificação</button>
         <button data-acao="anular" title="Anular a última pontuação (Z)">Anular</button>
-        <button data-acao="ir-config" title="Famílias, avatares e jogadores">Famílias</button>
+        <button data-acao="ir-config" title="Famílias, avatares, jogadores, pontos e ordem do jogo">Configurar</button>
         <button data-acao="musica" aria-pressed="${Som.comMusica}" title="Ligar ou desligar a música (N)">Música</button>
         <button data-acao="som" aria-pressed="${!Som.mudo}" title="Ligar ou desligar todo o som (S)">Som</button>
         <button data-acao="ecra" title="Ecrã inteiro (F)">Ecrã inteiro</button>
@@ -821,7 +982,7 @@
     el.innerHTML = RENDER[s.tipo](s);
     if (!mesmo) { void el.offsetWidth; el.classList.add(dir < 0 ? 'entra-tras' : 'entra'); if (dir !== 0) { estilhacar(); Som.passar(); } }
     desenharTopo();
-    if (placarSujo) desenharPlacar();
+    if (placarSujo) desenharPlacar(); else ajustarPlacar();
     Relogio.desenhar();
     if (!mesmo) entrar(s);
   }
@@ -883,7 +1044,7 @@
 
   function ir(idx, passo = 0, dir = 1) {
     if (idx < 0 || idx >= ROTEIRO.length) return;
-    E.idx = idx; E.passo = passo; guardar();
+    E.idx = idx; E.passo = passo; E.onde = ROTEIRO[idx].id; guardar();
     mostrar(dir);
   }
 
@@ -960,8 +1121,8 @@
   function abrirMapa() {
     const feito = s => (s.tipo === 'pergunta' && E.perguntas[s.id]?.atribuido) || (s.tipo === 'duelo' && E.duelos[s.id]?.atribuido) || (s.tipo === 'anomalia' && !!E.anomalias[s.id]);
     const nome = s => ({
-      titulo: 'Abertura', config: 'Famílias e jogadores', familias: 'Os quatro universos', regras: 'Regras', ronda: 'Entrada no universo',
-      pergunta: `Pergunta ${s.n + 1}`, anomalia: 'Anomalia', classificacao: 'Classificação', final: 'Colapso do Multiverso', podio: 'Pódio', fim: 'Feliz Ano Novo'
+      titulo: 'Abertura', config: 'Configuração', familias: 'Os quatro universos', regras: 'Regras', ronda: 'Entrada no universo',
+      pergunta: `Pergunta ${s.ordem}`, anomalia: 'Anomalia', classificacao: 'Classificação', final: 'Colapso do Multiverso', podio: 'Pódio', fim: 'Feliz Ano Novo'
     }[s.tipo] || `${D.duelos[s.duelo].icone} ${D.duelos[s.duelo].nome}`);
     const mosaico = s => {
       const i = ROTEIRO.indexOf(s);
@@ -969,11 +1130,18 @@
     };
     const grupo = (t, lista, cor = '') => `<section class="mapa-grupo" ${cor ? `style="--cor:${cor}"` : ''}><h2>${esc(t)}</h2><div>${lista.map(mosaico).join('')}</div></section>`;
     const sem = ROTEIRO.filter(s => s.ronda === undefined && !s.extra);
+    const temRonda = ROTEIRO.some((s, i) => i > E.idx && s.tipo === 'ronda'), temFinal = ROTEIRO.some(s => s.tipo === 'final');
     janela(`
       <h1>Mapa do Multiverso</h1>
+      <div class="mapa-atalhos">
+        <span>Atalhos, sem perder os pontos:</span>
+        <button class="mini" data-acao="saltar-ronda" ${temRonda ? '' : 'disabled'}>Saltar para a ronda seguinte</button>
+        <button class="mini" data-acao="ir-final" ${temFinal ? '' : 'disabled'}>Ir para a ronda final</button>
+        <button class="mini" data-acao="ir-podio">Acabar já: ir para o pódio</button>
+      </div>
       <div class="mapa">
         ${grupo('Antes de começar', sem.filter(s => ['titulo', 'config', 'familias', 'regras'].includes(s.tipo)))}
-        ${D.rondas.map((r, i) => grupo(`Ronda ${i + 1} · ${tituloRonda(i)}`, ROTEIRO.filter(s => s.ronda === i), fam(r.familia).cor)).join('')}
+        ${rondasAtivas().map((pr, k) => grupo(`Ronda ${k + 1} · ${tituloRonda(pr.r)}`, ROTEIRO.filter(s => s.ronda === pr.r), fam(D.rondas[pr.r].familia).cor)).join('')}
         ${grupo('Final', sem.filter(s => ['final', 'duelo', 'podio', 'fim'].includes(s.tipo)))}
         ${grupo('Duelos de reserva', ROTEIRO.filter(s => s.extra))}
       </div>`, 'larga mapa-janela');
@@ -982,7 +1150,7 @@
   function abrirAjuda() {
     const l = [
       ['→ · Espaço · Enter', 'Avançar'], ['←', 'Recuar'], ['1 2 3 4', `Dar ${D.pontos.tecla} pontos à família 1, 2, 3 ou 4`], ['Shift + 1 2 3 4', `Tirar ${D.pontos.tecla} pontos`],
-      ['Z', 'Anular a última pontuação'], ['T', 'Começar ou parar o cronómetro'], ['J', 'Escolher os jogadores de um duelo'], ['R', 'Sortear os jogadores que faltam'], ['M', 'Mapa do jogo'],
+      ['Z', 'Anular a última pontuação'], ['T', 'Começar ou parar o cronómetro'], ['J', 'Escolher os jogadores de um duelo'], ['R', 'Sortear os jogadores que faltam'], ['M', 'Mapa do jogo: saltar rondas, ir à final ou acabar mais cedo'],
       ['C', 'Classificação'], ['F', 'Ecrã inteiro'], ['N', 'Ligar ou desligar a música'], ['S', 'Ligar ou desligar todo o som'], ['Esc', 'Fechar janelas']
     ];
     janela(`<h1>Teclas do Guardião do Portal</h1><dl class="teclas">${l.map(([k, v]) => `<dt>${k.split(' ').map(x => /^[·+]$/.test(x) ? x : `<kbd>${esc(x)}</kbd>`).join(' ')}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`, 'ajuda');
@@ -1005,7 +1173,7 @@
   function pedirNovoJogo() {
     janela(`
       <h1>Começar um jogo novo?</h1>
-      <p class="janela-txt">Os pontos voltam a zero e o jogo recomeça do início. As famílias, os avatares e os jogadores ficam como estão.</p>
+      <p class="janela-txt">Os pontos voltam a zero e o jogo recomeça do início. As famílias, os avatares, os jogadores e a ordem do jogo ficam como estão.</p>
       <div class="acoes"><button class="btn" data-acao="novo-jogo-sim">Recomeçar</button><button class="btn sec" data-acao="fechar-janela">Cancelar</button></div>`, 'confirmar');
   }
 
@@ -1086,13 +1254,20 @@
     if (atual().tipo === 'config') { mostrar(0, true); if (foco) $(foco)?.focus(); }
   }
 
+  const troca = (l, a, b) => { if (a >= 0 && b >= 0 && a < l.length && b < l.length) [l[a], l[b]] = [l[b], l[a]]; };
+  /* O plano mudou: refaz os diapositivos e redesenha a configuração */
+  function planoMudou() { construirRoteiro(); guardar(); Som.clique(); mostrar(0, true); }
+
   const ACOES = {
     avancar, recuar, anular,
     'saltar-intro': () => fimIntro(),
     mapa: abrirMapa, ajuda: abrirAjuda, classificacao: abrirClassificacao,
     'fechar-janela': fecharJanela,
     ir(el) { const i = +el.dataset.idx, s = ROTEIRO[i]; fecharJanela(); if (s.extra && !atual().extra) E.voltar = E.idx; ir(i, 0, i < E.idx ? -1 : 1); },
-    'ir-config'() { fecharJanela(); ir(ROTEIRO.findIndex(s => s.tipo === 'config'), 0, -1); },
+    'saltar-ronda'() { const i = ROTEIRO.findIndex((s, k) => k > E.idx && s.tipo === 'ronda'); if (i >= 0) { fecharJanela(); ir(i); } },
+    'ir-final'() { const i = ROTEIRO.findIndex(s => s.tipo === 'final'); if (i >= 0) { fecharJanela(); ir(i); } },
+    'ir-podio'() { fecharJanela(); ir(ROTEIRO.findIndex(s => s.tipo === 'podio')); },
+    'ir-config'() { fecharJanela(); if (atual().tipo !== 'config') ir(ROTEIRO.findIndex(s => s.tipo === 'config'), 0, -1); },
     musica() { Som.alternarMusica(); desenharTopo(); },
     som() { Som.alternarMudo(); desenharTopo(); },
     ecra() {
@@ -1104,6 +1279,23 @@
     menos(el) { pontuar({ [el.dataset.fam]: -D.pontos.botao }, `−${D.pontos.botao} à ${fam(el.dataset.fam).nome}`); },
 
     /* configuração */
+    'cfg-vista'(el) { cfgVista = el.dataset.vista === 'ordem' ? 'ordem' : 'familias'; Som.clique(); mostrar(0, true); },
+    'plano-ronda'(el) { troca(E.plano.rondas, +el.dataset.k, +el.dataset.k + +el.dataset.d); planoMudou(); },
+    'plano-ronda-on'(el) { const r = E.plano.rondas[+el.dataset.k]; r.on = r.on === false; planoMudou(); },
+    'plano-perg'(el) { troca(E.plano.rondas[+el.dataset.k].perguntas, +el.dataset.j, +el.dataset.j + +el.dataset.d); planoMudou(); },
+    'plano-perg-on'(el) { const q = E.plano.rondas[+el.dataset.k].perguntas[+el.dataset.j]; q.on = !q.on; planoMudou(); },
+    'plano-anomalia'(el) { const r = E.plano.rondas[+el.dataset.k]; r.anomalia = !r.anomalia; planoMudou(); },
+    'plano-duelo'(el) { const l = listaDoGrupo(el.dataset.g); if (l) troca(l, +el.dataset.j, +el.dataset.j + +el.dataset.d); planoMudou(); },
+    'plano-duelo-lado'(el) {
+      const grupos = gruposPlano(), g = el.dataset.g, j = +el.dataset.j, alvo = grupos[grupos.indexOf(g) + +el.dataset.d];
+      if (!alvo) return;
+      const de = listaDoGrupo(g), id = de ? de[j] : reserva()[j];
+      if (!id) return;
+      if (de) de.splice(j, 1);
+      if (alvo !== 'x') listaDoGrupo(alvo).push(id);
+      planoMudou();
+    },
+    'plano-repor'() { E.plano = planoNovo(); planoMudou(); avisar('Ordem original reposta.'); },
     'escolher-avatar': el => escolherAvatar(el.dataset.fam),
     avatar(el) {
       E.familias.find(f => f.id === el.dataset.fam).avatar = el.dataset.avatar;
@@ -1113,7 +1305,7 @@
     'cfg-repor'() { E.familias = estadoNovo().familias; E.jogou = {}; Som.clique(); refazerConfig(); avisar('Famílias originais repostas.'); },
     'novo-jogo': pedirNovoJogo,
     'novo-jogo-sim'() {
-      const f = E.familias; E = estadoNovo(); E.familias = f;
+      const { familias, plano } = E; E = estadoNovo(); E.familias = familias; E.plano = plano; construirRoteiro();
       fecharJanela(); Fx.limpar(); placarSujo = true; guardar(); mostrar(-1); avisar('Jogo novo. Boa sorte a todos os universos!');
     },
 
@@ -1146,7 +1338,7 @@
         Som.errado();
       }
       rec.atribuido = true;
-      pontuar(mud, `pergunta ${s.n + 1} sobre a ${f.nome}`, { slide: s.id });
+      pontuar(mud, `pergunta ${s.ordem} sobre a ${f.nome}`, { slide: s.id });
       mostrar(0, true);
     },
 
@@ -1165,7 +1357,14 @@
       if (i >= 0) rec.ordem.splice(i, 1); else rec.ordem.push(id);
       guardar(); Som.clique(); mostrar(0, true);
     },
-    'limpar-ordem'() { if (sorteando) return; recDuelo(atual()).ordem = []; guardar(); Som.clique(); mostrar(0, true); },
+    palpite(el) {
+      const rec = recDuelo(atual()), id = el.dataset.fam, n = +el.dataset.n;
+      if (rec.atribuido || sorteando) return;
+      rec.palpites ??= {};
+      if (rec.palpites[id] === n) delete rec.palpites[id]; else rec.palpites[id] = n;
+      guardar(); Som.clique(); mostrar(0, true);
+    },
+    'limpar-ordem'() { if (sorteando) return; const rec = recDuelo(atual()); rec.ordem = []; rec.palpites = {}; guardar(); Som.clique(); mostrar(0, true); },
     dobro() { if (sorteando) return; const s = atual(), rec = recDuelo(s); rec.dobro = !ehDobro(s, rec); guardar(); Som.clique(); mostrar(0, true); },
     'confirmar-duelo': confirmarDuelo,
     choque: () => Choque.abrir(),
@@ -1196,6 +1395,10 @@
 
   document.addEventListener('input', ev => {
     const el = ev.target;
+    if (el.dataset && el.dataset.pontos) {   // pontuação definida à mão, para recomeçar sem perder os pontos
+      E.pontos[el.dataset.pontos] = Math.max(0, Math.min(99999, Math.round(+el.value) || 0));
+      placarSujo = true; guardar(); return;
+    }
     if (!el.dataset || !el.dataset.campo) return;
     E.familias.find(f => f.id === el.dataset.fam)[el.dataset.campo] = el.value;
     placarSujo = true; guardar();
@@ -1224,7 +1427,7 @@
     const m = /^Digit([1-4])$/.exec(ev.code);
     if (m && !janelaAberta) {
       const f = fams()[+m[1] - 1], q = D.pontos.tecla * (ev.shiftKey ? -1 : 1);
-      if (f) pontuar({ [f.id]: q }, `${q > 0 ? '+' : '−'}${Math.abs(q)} à ${f.nome}`);
+      if (f && f.id !== familiaFora(atual())) pontuar({ [f.id]: q }, `${q > 0 ? '+' : '−'}${Math.abs(q)} à ${f.nome}`);
       ev.preventDefault(); return;
     }
     const tecla = k.length === 1 ? k.toLowerCase() : k;
@@ -1267,5 +1470,5 @@
   else arrancar(window.claude?.hot?.data ?? {});
 
   /* Para testes e para os curiosos da consola */
-  window.Jogo = { get estado() { return E; }, ROTEIRO, ir, avancar, recuar, pontuar };
+  window.Jogo = { get estado() { return E; }, ROTEIRO, ir, avancar, recuar, pontuar, irPara: id => ir(ROTEIRO.findIndex(s => s.id === id)) };
 })();
