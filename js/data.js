@@ -43,7 +43,7 @@ window.MULTIVERSO = {
     },
     {
       id: 'carvalho', nome: 'Família Carvalho', tema: 'Rambo / Tropa', universo: 'tropa',
-      cor: '#8fd14f', avatar: 'malagueta',
+      cor: '#8fd14f', avatar: 'ramboia',
       adultos: ['Gonçalo Carvalho', 'Juliana Fernandes'],
       criancas: ['Benni', 'Samu', 'Batião']
     }
