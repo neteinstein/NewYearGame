@@ -458,6 +458,19 @@
   const recDuelo = s => (E.duelos[s.id] ??= { ordem: [], jogadores: {}, atribuido: false, dobro: null, dobroFinal: false });
   const ehDobro = (s, rec) => rec.atribuido ? rec.dobroFinal : (s.dobro || (rec.dobro ?? E.dobro));
   const vezes = (fid, nome) => (E.jogou[fid] && E.jogou[fid][nome]) || 0;
+  /*
+   * O twist de um duelo (Desafio de Poseidon): a família que aceitar manda também uma criança a jogo e, se ganhar,
+   * os pontos dela valem mais. rec.twist guarda a criança de cada família que aceitou.
+   */
+  const criancaTwist = (d, rec, fid) => (d.twist && rec.twist && rec.twist[fid]) || '';
+  const vezesTwist = (d, rec, fid, pos) => (pos === 0 && criancaTwist(d, rec, fid) ? d.twist.vezes || 1 : 1);
+  const twistHTML = d => d.twist ? `<p class="twist"><b>Twist ×${d.twist.vezes}</b>${esc(tr(d.twist.texto))}</p>` : '';
+  function definirTwist(rec, fid, nome) {
+    const t = (rec.twist ??= {}), antes = t[fid];
+    if (antes && E.jogou[fid] && E.jogou[fid][antes]) E.jogou[fid][antes]--;
+    if (nome) { t[fid] = nome; (E.jogou[fid] ??= {})[nome] = vezes(fid, nome) + 1; }
+    else delete t[fid];
+  }
 
   /* Em cada duelo, cada família tem um jogador. Quem pode ser depende do duelo (os «só adultos» não deixam escolher crianças). */
   const ICO_TROCA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.2M4 13a8 8 0 0 0 14.3 4.2M5 3v4h4M19 21v-4h-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -536,9 +549,16 @@
     return `
       <h1>Quem vai a jogo?</h1>
       <p class="janela-txt"><span aria-hidden="true">${d.icone}</span> <b>${esc(d.nome)}</b> · ${tr(QUEM_PODE[d.jogadores] || '')} ${tr('Cada família escolhe um jogador.')} Pode repetir, mas primeiro joga quem ainda não jogou (os nomes mais apagados já jogaram).</p>
+      ${d.twist ? `<p class="dica twist-dica"><b>Twist ×${d.twist.vezes}</b> ${tr('A família que aceitar escolhe também uma criança: se ganhar, os pontos valem')} ${d.twist.vezes} vezes mais. Carregar outra vez no nome tira-a do jogo.</p>` : ''}
       <div class="escolha ${fams().length > 4 ? 'muitas' : ''}" style="--cols:${Math.min(5, Math.max(2, fams().length))}">${fams().map(f => {
-        const lista = elegiveis(f, d.jogadores), sel = rec.jogadores[f.id];
-        const outras = n => vezes(f.id, n) - (sel === n ? 1 : 0);   // sem contar com este duelo
+        const lista = elegiveis(f, d.jogadores), sel = rec.jogadores[f.id], tw = criancaTwist(d, rec, f.id);
+        const outras = n => vezes(f.id, n) - (sel === n || tw === n ? 1 : 0);   // sem contar com este duelo
+        const twist = !d.twist || !(lista.length || f.criancas.length) ? '' : `
+            <p class="escolha-twist">Twist ×${d.twist.vezes}: e uma criança?</p>
+            ${f.criancas.length ? `<div class="twist-lista">${f.criancas.map(n => `
+              <button class="escolha-jog twist ${tw === n ? 'on' : ''}" data-acao="jogador-twist" data-fam="${f.id}" data-nome="${esc(n)}" aria-pressed="${tw === n}">
+                <b>${esc(n)}</b>${outras(n) ? `<small>já jogou ${outras(n)}×</small>` : ''}
+              </button>`).join('')}</div>` : `<p class="dica">${tr('Sem crianças nesta família.')}</p>`}`;
         const min = lista.length ? Math.min(...lista.map(outras)) : 0;
         return `
           <section class="escolha-fam" style="--cor:${f.cor}">
@@ -546,7 +566,7 @@
             ${lista.length ? lista.map(n => `
               <button class="escolha-jog ${sel === n ? 'on' : ''} ${outras(n) > min ? 'ja' : ''}" data-acao="jogador" data-fam="${f.id}" data-nome="${esc(n)}" aria-pressed="${sel === n}">
                 <b>${esc(n)}</b>${outras(n) ? `<small>já jogou ${outras(n)}×</small>` : ''}
-              </button>`).join('') : `<p class="dica">${tr(d.jogadores === 'adulto' ? 'Sem adultos nesta família.' : 'Sem jogadores nesta família.')} Junta-os em «Configurar».</p>`}
+              </button>`).join('') : `<p class="dica">${tr(d.jogadores === 'adulto' ? 'Sem adultos nesta família.' : 'Sem jogadores nesta família.')} Junta-os em «Configurar».</p>`}${twist}
           </section>`;
       }).join('')}</div>
       <div class="acoes">
@@ -570,6 +590,17 @@
     janela(jogadoresHTML(s), 'larga jogadores', true);
   }
 
+  function escolherTwist(fid, nome) {
+    const s = atual(), rec = recDuelo(s), d = D.duelos[s.duelo];
+    if (s.tipo !== 'duelo' || rec.atribuido || !d.twist) return;
+    const tirar = criancaTwist(d, rec, fid) === nome;
+    definirTwist(rec, fid, tirar ? null : nome);
+    guardar();
+    if (tirar) Som.clique(); else { Som.ding(); humor(fid, 'feliz'); }
+    mostrar(0, true);
+    janela(jogadoresHTML(s), 'larga jogadores', true);
+  }
+
   function confirmarDuelo() {
     const s = atual(), rec = recDuelo(s);
     if (s.tipo !== 'duelo' || rec.atribuido) return;
@@ -583,7 +614,7 @@
       melhores = fams().filter(f => max > 0 && pal[f.id] === max);
     } else {
       const P = pontosDuelo();
-      rec.ordem.forEach((id, i) => { mud[id] = (P[i] || 0) * (dob ? 2 : 1); });
+      rec.ordem.forEach((id, i) => { mud[id] = (P[i] || 0) * (dob ? 2 : 1) * vezesTwist(d, rec, id, i); });
       melhores = [fam(rec.ordem[0])];
     }
     const dobroAntes = E.dobro;
@@ -593,7 +624,7 @@
     Som.musica('lobby');
     pontuar(mud, `duelo «${d.nome}»`, { slide: s.id, dobroAntes });
     if (melhores.length) { Som.aplausos(); Fx.confetes(170, [...melhores.map(f => f.cor), '#ffffff', '#ffc94a']); } else Som.errado();
-    avisar(!melhores.length ? 'Ninguém acertou. Pokerface perfeita!' : melhores.length === 1 ? `${melhores[0].nome} ganha o duelo!` : `Empate: ${melhores.map(curtoFam).join(', ')}!`);
+    avisar(!melhores.length ? 'Ninguém acertou. Pokerface perfeita!' : melhores.length === 1 ? (!porPalpites && vezesTwist(d, rec, melhores[0].id, 0) > 1 ? `${melhores[0].nome} ganha o duelo e o twist: vale ${d.twist.vezes} vezes mais!` : `${melhores[0].nome} ganha o duelo!`) : `Empate: ${melhores.map(curtoFam).join(', ')}!`);
     mostrar(0, true);
   }
 
@@ -785,7 +816,7 @@
       <h1><span aria-hidden="true">${d.icone}</span> ${esc(d.nome)}</h1>
       <p class="info-sobre">${esc(quem(d))} · ${d.tempo ? `${d.tempo} segundos no cronómetro` : 'Sem cronómetro'} · ${pontos}</p>
       <div class="duelo-corpo">
-        <div class="duelo-regras"><h2>Como se joga</h2><ol>${d.regras.map(x => `<li>${esc(tr(x))}</li>`).join('')}</ol></div>
+        <div class="duelo-regras"><h2>Como se joga</h2><ol>${d.regras.map(x => `<li>${esc(tr(x))}</li>`).join('')}</ol>${twistHTML(d)}</div>
         <div class="duelo-material">
           <h2>Material</h2><ul>${(d.material || []).map(x => `<li>${esc(tr(x))}</li>`).join('')}</ul>
           ${d.nota ? `<p class="nota">${esc(tr(d.nota))}</p>` : ''}
@@ -847,7 +878,7 @@
       const x = D.duelos[d], gi = grupos.indexOf(g), dados = `data-g="${g}" data-j="${j}"`;
       return `
         <li>
-          <button class="plano-ver" data-acao="ver-duelo" data-d="${d}" title="Ver como se joga"><span class="plano-txt"><span aria-hidden="true">${x.icone}</span> ${esc(x.nome)}${QUEM_CURTO[x.jogadores] ? `<small>${QUEM_CURTO[x.jogadores]}</small>` : ''}</span></button>
+          <button class="plano-ver" data-acao="ver-duelo" data-d="${d}" title="Ver como se joga"><span class="plano-txt"><span aria-hidden="true">${x.icone}</span> ${esc(x.nome)}${x.twist ? '<small>adultos · twist com criança</small>' : QUEM_CURTO[x.jogadores] ? `<small>${QUEM_CURTO[x.jogadores]}</small>` : ''}</span></button>
           <span class="plano-bts">
             ${bt('plano-duelo-lado', 'e', 'Passar para a coluna da esquerda', dados, gi === 0)}
             ${bt('plano-duelo', 'c', 'Jogar mais cedo', dados, j === 0)}
@@ -1098,7 +1129,7 @@
               ${dob ? '<span class="selo dobro">Vale a dobrar</span>' : ''}
             </header>
             <div class="duelo-corpo">
-              <div class="duelo-regras"><h2>Como se joga</h2><ol>${d.regras.map(x => `<li>${esc(tr(x))}</li>`).join('')}</ol></div>
+              <div class="duelo-regras"><h2>Como se joga</h2><ol>${d.regras.map(x => `<li>${esc(tr(x))}</li>`).join('')}</ol>${twistHTML(d)}</div>
               <div class="duelo-material">
                 <h2>Material</h2><ul>${d.material.map(x => `<li>${esc(tr(x))}</li>`).join('')}</ul>
                 ${d.nota ? `<p class="nota">${esc(tr(d.nota))}</p>` : ''}
@@ -1114,7 +1145,7 @@
               </div>` : ''}
             <h2>${rec.atribuido ? 'Resultado' : tr(!escolhidos ? 'Primeiro, cada família escolhe um jogador' : porPalpites ? 'Quantos palpites acertou cada família?' : 'Carrega nas famílias pela ordem de chegada')}</h2>
             <ol class="linhas ${duas ? 'duas' : ''} ${lh < 78 ? 'aperto' : ''} ${lh < 58 ? 'mini-l' : ''}" style="--lh:${lh}px">${fams().map(f => {
-              const pos = rec.ordem.indexOf(f.id), jog = rec.jogadores[f.id], n = pal[f.id];
+              const pos = rec.ordem.indexOf(f.id), jog = rec.jogadores[f.id], n = pal[f.id], tw = criancaTwist(d, rec, f.id);
               const troca = jog && !rec.atribuido ? `<button class="troca" data-acao="sortear-um" data-fam="${f.id}" title="Sortear outra pessoa da ${esc(f.nome)}, se ${esc(curto(jog))} não puder jogar" aria-label="Sortear outra pessoa da ${esc(f.nome)}">${ICO_TROCA}</button>` : '';
               if (porPalpites) return `<li>${troca}<div class="linha palpites ${n !== undefined ? 'posta' : ''}" style="--cor:${f.cor}">
                 ${av(f)}
@@ -1126,8 +1157,8 @@
               </div></li>`;
               return `<li>${troca}<button class="linha ${pos >= 0 ? 'posta' : ''}" style="--cor:${f.cor}" data-acao="lugar" data-fam="${f.id}" ${rec.atribuido ? 'disabled' : ''}>
                 ${av(f)}
-                <span class="linha-txt"><b>${esc(curtoFam(f))}</b><span class="jog ${jog ? 'saiu' : ''}" data-jog="${f.id}">${jog ? esc(jog) : 'Jogador por escolher'}</span></span>
-                <span class="linha-lugar">${pos >= 0 ? `${ord(pos)}<small>+${pts[pos] || 0}</small>` : ''}</span>
+                <span class="linha-txt"><b>${esc(curtoFam(f))}${tw ? `<i class="x-twist" title="Aceitou o twist: se ganhar, vale ${d.twist.vezes} vezes mais">×${d.twist.vezes}</i>` : ''}</b><span class="jog ${jog ? 'saiu' : ''}" data-jog="${f.id}">${jog ? esc(jog) : 'Jogador por escolher'}${tw ? ` + ${esc(tw)}` : ''}</span></span>
+                <span class="linha-lugar">${pos >= 0 ? `${ord(pos)}<small>+${(pts[pos] || 0) * vezesTwist(d, rec, f.id, pos)}</small>` : ''}</span>
               </button></li>`;
             }).join('')}</ol>
             <div class="duelo-acoes">
@@ -1651,7 +1682,7 @@
     const ids = new Set(E.familias.map(f => f.id)), so = o => { for (const id of Object.keys(o || {})) if (!ids.has(id)) delete o[id]; };
     for (const f of E.familias) if (typeof E.pontos[f.id] !== 'number') E.pontos[f.id] = 0;
     so(E.pontos); so(E.jogou);
-    for (const d of Object.values(E.duelos)) { d.ordem = (d.ordem || []).filter(id => ids.has(id)); so(d.jogadores); so(d.palpites); }
+    for (const d of Object.values(E.duelos)) { d.ordem = (d.ordem || []).filter(id => ids.has(id)); so(d.jogadores); so(d.palpites); so(d.twist); }
     for (const p of Object.values(E.perguntas)) p.acertaram = (p.acertaram || []).filter(id => ids.has(id));
     E.plano = arranjarPlano(E.plano);
     construirRoteiro();
@@ -1804,6 +1835,7 @@
     'sortear-um': el => sortear(el.dataset.fam),
     jogadores: abrirJogadores,
     jogador: el => escolherJogador(el.dataset.fam, el.dataset.nome),
+    'jogador-twist': el => escolherTwist(el.dataset.fam, el.dataset.nome),
     lugar(el) {
       const rec = recDuelo(atual());
       if (rec.atribuido || sorteando) return;

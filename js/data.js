@@ -280,11 +280,19 @@ window.MULTIVERSO = {
       ],
       nota: 'Nada de picante: o molho é só esquisito, nunca mau. Só come quem quiser, e os pais dizem antes se há alergias.'
     },
-    /* Desafio de Poseidon: só adultos. Ganha quem aguentar mais tempo com uma batata de Poseidon na boca. */
+    /*
+     * Desafio de Poseidon: joga um adulto por família. Ganha quem aguentar mais tempo com uma batata de Poseidon na boca.
+     * twist: a família que aceitar manda também uma criança a jogo; se essa família ganhar, os pontos dela valem `vezes` vezes mais.
+     */
     poseidon: {
       nome: 'Desafio de Poseidon, Deus dos Mares', icone: '🔱',
       base: null,
       jogadores: 'adulto', tempo: 0,
+      quem: 'Adultos · twist com criança',
+      twist: {
+        vezes: 4,
+        texto: 'A família que aceitar manda também uma criança a jogo: conta quem dos dois aguentar mais tempo. Se essa família ganhar, os pontos valem a quadruplicar.'
+      },
       material: ['1 batata de Poseidon por jogador'],
       regras: [
         'Cada família envia um adulto à presença de Poseidon, deus dos mares.',
@@ -292,7 +300,7 @@ window.MULTIVERSO = {
         'Quem deixar de a ter na boca (cuspiu, engoliu ou desistiu) está fora.',
         'Ganha quem aguentar mais tempo. Os outros lugares são pela ordem contrária à de saída: o primeiro a ceder fica em último.'
       ],
-      nota: 'Só adultos, e só quem quiser.'
+      nota: 'Só quem quiser. A criança do twist só entra se a família aceitar e ela também quiser.'
     },
     /* Electro Boost: o jogo dos choques. Só adultos. Ajusta as regras à vossa máquina. */
     electroboost: {

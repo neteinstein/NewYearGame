@@ -75,6 +75,7 @@ Em cada duelo, cada família escolhe **um** jogador. No diapositivo do duelo, o 
 
 - As famílias não têm todas o mesmo tamanho, por isso os jogadores podem repetir. O jogo mostra quem já jogou e o sorteio dá sempre prioridade a quem jogou menos vezes.
 - Nos duelos só para adultos (Destruir a Estrela da Morte, Desafio de Poseidon e Electro Boost) só aparecem os adultos de cada família. No Pokerface só aparecem as crianças.
+- **Twist do Desafio de Poseidon:** a família que aceitar manda também uma criança a jogo (escolhe-se em «Jogadores», por baixo dos adultos) e conta quem dos dois aguentar mais tempo. Se essa família ganhar, os pontos valem a quadruplicar: 1200 em vez de 300.
 - Quando um duelo aparece, toca a música assustadora. Depois de jogarem, carrega nas famílias pela ordem de chegada e em **Dar os pontos**: 300, 200, 100 e 0 (com 2 ou 3 famílias, vê «Com mais ou menos de quatro famílias»).
 - O **Pokerface** pontua de outra maneira: cada família vota nos jogadores das outras (apanhou o molho estranho ou não?) e o Guardião marca quantos palpites cada família acertou. Acertar em todos vale 300 pontos; acertar em parte vale a parte que lhe cabe (com quatro famílias são 3 palpites, 100 pontos cada).
 - Nas Estátuas do Multiverso, na Dança das Cadeiras e na Batata Quente, o botão do cronómetro (tecla `T`) também manda na música: pára-a e volta a pô-la a tocar.
@@ -114,7 +115,7 @@ As quantidades são para quatro famílias; com mais ou menos, conta um por jogad
 | Campo Minado | crianças | balões e cordel |
 | Interrogatório na Selva | adultos e crianças | 4 copos de água e toalhas |
 | Pokerface | só crianças | 4 tostas pequenas, ketchup, um molho estranho mas inofensivo (nada picante), água |
-| Desafio de Poseidon, Deus dos Mares | só adultos | 4 batatas de Poseidon (ganha quem aguentar mais tempo com uma na boca) |
+| Desafio de Poseidon, Deus dos Mares | adultos, e uma criança no twist | 1 batata de Poseidon por jogador (ganha quem aguentar mais tempo com uma na boca) |
 | Electro Boost | só adultos | a máquina dos choques |
 
 ### O catálogo: mais 39 duelos de reserva
