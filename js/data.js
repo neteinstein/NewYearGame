@@ -43,7 +43,7 @@ window.MULTIVERSO = {
     },
     {
       id: 'tropa', nome: 'Família Trovão', tema: 'Rambo / Tropa', universo: 'tropa',
-      cor: '#8fd14f', avatar: 'malagueta',
+      cor: '#8fd14f', avatar: 'ramboia',
       adultos: ['Sargento Pimenta', 'Capitã Faísca'],
       criancas: ['Biscoito', 'Pipoca', 'Grão']
     }
