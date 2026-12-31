@@ -317,6 +317,47 @@ window.Avatares = (() => {
         </g>
         <g class="av-fumo"><circle cx="40" cy="88" r="4.5" fill="#e6e0f7"/><circle cx="33" cy="82" r="3" fill="#e6e0f7"/></g>
         <g transform="translate(120 0) scale(-1 1)"><g class="av-fumo" style="animation-delay:-.7s"><circle cx="40" cy="88" r="4.5" fill="#e6e0f7"/><circle cx="33" cy="82" r="3" fill="#e6e0f7"/></g></g>`
+    },
+    {
+      /* Herói de filme de acção dos anos 80: fita vermelha na testa, cabeleira, pinturas de guerra e bíceps a dar a dar. Desenho original, só a piscar o olho ao género */
+      id: 'ramboia', nome: 'Zé Ramboia',
+      svg: () => `
+        <g class="av-corpo av-treme-leve">
+          <path d="M27 96 Q10 98 13 117" stroke="${T}" stroke-width="17" fill="none" stroke-linecap="round"/>
+          <path d="M27 96 Q10 98 13 117" stroke="#d99a66" stroke-width="12" fill="none" stroke-linecap="round"/>
+          <path d="M20 120 V100 Q20 84 40 82 H80 Q100 84 100 100 V120Z" fill="#d99a66" ${c}/>
+          <path d="M43 101 Q51 108 59 101 M61 101 Q69 108 77 101 M60 108 V120" stroke="#a86a3c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M33 87 L88 119" stroke="${T}" stroke-width="13" stroke-linecap="round"/>
+          <path d="M33 87 L88 119" stroke="#6b4a2b" stroke-width="8.5" stroke-linecap="round"/>
+          <path d="M45.5 91 l-3 5.2 M56.5 97.4 l-3 5.2 M67.5 103.8 l-3 5.2 M78.5 110.2 l-3 5.2" stroke="#ffc94a" stroke-width="4" stroke-linecap="round"/>
+          <path d="M28 46 Q22 12 60 11 Q98 12 92 46 Q99 68 91 88 Q83 82 82 64 H38 Q37 82 29 88 Q21 68 28 46Z" fill="#4a2c19" ${c}/>
+          <path d="M50 70 H70 V88 H50Z" fill="#c98a58"/>
+          <g class="av-continencia" style="transform-origin:95px 97px">
+            <path d="M93 97 Q113 101 109 82 V76" stroke="${T}" stroke-width="18" fill="none" stroke-linecap="round"/>
+            <path d="M93 97 Q113 101 109 82 V76" stroke="#d99a66" stroke-width="13" fill="none" stroke-linecap="round"/>
+            <path d="M99 92 Q105 86 111 91" stroke="#a86a3c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <circle cx="109" cy="70" r="8.5" fill="#d99a66" ${c}/>
+            <path d="M104 68 h10 M104.5 72.5 h9" stroke="#a86a3c" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <path d="M35 44 Q35 21 60 21 Q85 21 85 44 V62 Q85 81 60 81 Q35 81 35 62Z" fill="#e3a673" ${c}/>
+          <path d="M39 66 Q60 86 81 66 Q81 79 60 80 Q39 79 39 66Z" fill="#b97f52" opacity=".6"/>
+          <path d="M34 43 Q31 14 60 14 Q89 14 86 43 Q73 27 60 30 Q47 27 34 43Z" fill="#4a2c19"/>
+          <path d="M36 26 Q44 15 57 14.5 M30 60 Q28 72 31 80 M90 60 Q92 72 89 80" stroke="#7a4d2e" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <g class="av-fita" style="transform-origin:33px 42px">
+            <path d="M33 41 q-14 -5 -22 4 M33 45 q-12 4 -15 17" stroke="${T}" stroke-width="9" fill="none" stroke-linecap="round"/>
+            <path d="M33 41 q-14 -5 -22 4 M33 45 q-12 4 -15 17" stroke="#e5262a" stroke-width="5" fill="none" stroke-linecap="round"/>
+          </g>
+          <path d="M33 37 Q60 27 87 37 V47 Q60 37 33 47Z" fill="#e5262a" ${c}/>
+          <path d="M40 38.5 Q60 31 80 38.5" stroke="#ff7a70" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <circle cx="33" cy="42" r="5" fill="#e5262a" ${c}/>
+          ${olho(49, 56, 6.5)}${olho(71, 56, 6.5)}
+          <path d="M40 47 L56 52.5 M80 47 L64 52.5" stroke="${T}" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M38 63 l7 2.5 M38 68 l7 2.5 M82 63 l-7 2.5 M82 68 l-7 2.5" stroke="#2f4a26" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M60 58 q-4 6 1 7.5" stroke="#a86a3c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          ${boca(60, 72, 0.7, `<path d="M-11 -3 Q0 -7 12 -1 L9 6 Q0 3 -9 5Z" fill="#fff" stroke="${T}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-4 -4 V4 M3 -4 V4" stroke="${T}" stroke-width="1.5"/>`)}
+          ${lagrima(40, 62)}
+        </g>
+        <g class="av-gota"><path d="M101 52 q-3.5 7 0 9 q3.5 -2 0 -9Z" fill="#6fd3ff" stroke="${T}" stroke-width="1.5"/></g>`
     }
   ];
 
