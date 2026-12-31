@@ -114,7 +114,7 @@ As quantidades são para quatro famílias; com mais ou menos, conta um por jogad
 | Campo Minado | crianças | balões e cordel |
 | Interrogatório na Selva | adultos e crianças | 4 copos de água e toalhas |
 | Pokerface | só crianças | 4 tostas pequenas, ketchup, um molho estranho mas inofensivo (nada picante), água |
-| Desafio de Poseidon, Deus dos Mares | só adultos | o que o desafio pedir |
+| Desafio de Poseidon, Deus dos Mares | só adultos | 4 batatas de Poseidon (ganha quem aguentar mais tempo com uma na boca) |
 | Electro Boost | só adultos | a máquina dos choques |
 
 ### O catálogo: mais 39 duelos de reserva
