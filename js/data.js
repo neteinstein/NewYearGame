@@ -44,10 +44,12 @@ window.MULTIVERSO = {
 
   /*
    * As rondas: uma por universo.
+   * As perguntas escrevem-se aqui por família, mas no jogo saem baralhadas: cada ronda leva uma pergunta
+   * sobre cada família, por ordem aleatória, para não saírem todas seguidas sobre a mesma.
    * Perguntas: escreve o texto sem «?» no fim (o jogo põe).
-   *   opcoes: 'filhos'  -> cada filho, «Dois deles», «Os três»
-   *           'adultos' -> os dois adultos e «Os dois» (o jogo acrescenta «: X ou Y»)
-   *           'todos'   -> toda a gente da família
+   *   opcoes: 'filhos'  -> cada filho, «Dois deles», «Os três» e «Nenhum»
+   *           'adultos' -> os dois adultos, «Os dois» e «Nenhum dos dois» (o jogo acrescenta «: X ou Y»)
+   *           'todos'   -> toda a gente da família e «Ninguém»
    *           ['A', 'B', 'C'] -> respostas escritas por ti
    *   {A1} e {A2} são trocados pelo nome do primeiro e do segundo adulto.
    * As perguntas sobre as crianças são sempre pela positiva: quem ajuda, quem é o mais corajoso, quem resiste menos ao banho.
@@ -220,23 +222,23 @@ window.MULTIVERSO = {
      * Escreve aqui as regras e o material verdadeiros do desafio.
      */
     /*
-     * Pokerface: aqui não há ordem de chegada. Ganham pontos as famílias que adivinharem quem comeu picante.
+     * Pokerface: aqui não há ordem de chegada. Ganham pontos as famílias que adivinharem quem apanhou o molho estranho.
      * pontuacao: 'palpites' faz o jogo pedir quantos palpites cada família acertou (de 0 a `palpites`),
      * e cada palpite certo vale `pontosPalpite` pontos.
      */
     pokerface: {
-      nome: 'Pokerface', icone: '🌶️',
+      nome: 'Pokerface', icone: '😐',
       base: null,
-      jogadores: 'adulto', tempo: 0,
+      jogadores: 'crianca', tempo: 0,
       pontuacao: 'palpites', palpites: 3, pontosPalpite: 100,
-      material: ['4 tostas pequenas', 'Ketchup', 'Algo muito picante: piripíri, malagueta ou molho picante', 'Leite ou pão para apagar o fogo'],
+      material: ['4 tostas pequenas', 'Ketchup', 'Um molho estranho mas inofensivo: mostarda, maionese, molho de soja ou sumo de limão', 'Um copo de água por jogador'],
       regras: [
-        'Às escondidas, prepara-se uma tosta por jogador, com um pingo de ketchup. Por baixo do pingo pode estar, ou não, algo muito picante.',
-        'Cada família envia um adulto. Os quatro comem a tosta ao mesmo tempo e mantêm a pokerface: cara séria e nem uma palavra.',
-        'Cada família vota nos três jogadores das outras famílias: comeu picante ou não comeu?',
+        'Às escondidas, um adulto prepara uma tosta por jogador, com um pingo de ketchup. Por baixo do pingo pode estar, ou não, um molho estranho.',
+        'Cada família envia uma criança. Os quatro comem a tosta ao mesmo tempo e aguentam a pokerface: cara séria e nem uma palavra.',
+        'Cada família vota nos três jogadores das outras famílias: apanhou o molho estranho ou não?',
         'No fim revela-se a verdade. Cada palpite certo vale 100 pontos para a família que acertou.'
       ],
-      nota: 'Só adultos, e só quem quiser. Cuidado com alergias e com quem não pode comer picante.'
+      nota: 'Nada de picante: o molho é só esquisito, nunca mau. Só come quem quiser, e os pais dizem antes se há alergias.'
     },
     poseidon: {
       nome: 'Desafio de Poseidon, Deus dos Mares', icone: '🔱',
@@ -335,6 +337,7 @@ window.MULTIVERSO = {
    * efeito: 'robin' | 'imposto' | 'ajuda' | 'dobro' | 'sorte' são aplicados pelo jogo;
    *         sem efeito, o Guardião do Portal aplica à mão com os botões do placar.
    * sempre: true garante que a carta sai numa das rondas (as outras saem à sorte).
+   * material: o que a carta pede; aparece em «Configurar > Material» se a carta sair de certeza.
    */
   anomalias: [
     { titulo: 'Robin dos Bosques Interdimensional', texto: 'A família em último lugar rouba 100 pontos à que vai à frente.', efeito: 'robin' },
@@ -343,7 +346,7 @@ window.MULTIVERSO = {
     { titulo: 'Realidade a Dobrar', texto: 'O próximo duelo vale o dobro dos pontos.', efeito: 'dobro' },
     { titulo: 'Portal da Sorte', texto: 'O portal cospe 100 pontos para uma família escolhida ao acaso.', efeito: 'sorte' },
     { titulo: 'Troca de Universos', texto: 'No próximo duelo, cada família joga com um jogador emprestado pela família à sua direita no placar.' },
-    { titulo: 'Salmão Feliz', texto: 'Tirem o Salmão Feliz da caixa! Cada família envia um jogador e joga-se uma ronda. A primeira família a ficar sem cartas ganha 100 pontos.', sempre: true },
+    { titulo: 'Salmão Feliz', texto: 'Tirem o Salmão Feliz da caixa! Cada família envia um jogador e joga-se uma ronda. A primeira família a ficar sem cartas ganha 100 pontos.', sempre: true, material: ['O jogo de cartas Salmão Feliz'] },
     { titulo: 'Mão Trocada', texto: 'No próximo duelo, toda a gente joga com a mão má atrás das costas ou com um olho tapado. O Guardião do Portal decide.' },
     { titulo: 'Crianças ao Poder', texto: 'No próximo duelo, são as crianças que escolhem quem joga pelas famílias adversárias.' },
     { titulo: 'Suborno ao Guardião', texto: 'A primeira família a trazer uma bebida ou um petisco ao Guardião do Portal ganha 50 pontos.' }
