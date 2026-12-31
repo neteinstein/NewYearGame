@@ -19,6 +19,8 @@ Também funciona sem internet: basta abrir o `index.html` num browser (Chrome, E
 
 Os pontos, as famílias, a ordem do jogo e o sítio onde o jogo vai ficam guardados no browser. Se a página fechar a meio, volta ao mesmo ponto.
 
+**Pausa:** carregar no logótipo «Multiverso da Loucura», no canto de cima à esquerda, volta ao ecrã inicial. A meio do jogo, o jogo fica em pausa: o ecrã mostra onde ficou e os pontos de cada família, com «Continuar» (volta ao mesmo sítio, com os pontos todos) e «Recomeçar» (pede confirmação, põe os pontos a zero e começa do início). Abrir «Configurar» a meio do jogo também o deixa em pausa, e o botão da configuração passa a «Voltar ao jogo».
+
 ## Configurar antes de começar (ou a meio)
 
 O botão **Configurar**, no topo, abre a configuração em qualquer altura. Tem três separadores.
