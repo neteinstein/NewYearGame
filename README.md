@@ -1,6 +1,6 @@
 # Multiverso da Loucura
 
-Jogo de passagem de ano para quatro famílias, feito para ser mostrado na televisão a partir do computador, como uma apresentação. Quem tem o computador é o Guardião do Portal: passa os diapositivos, dá os pontos e manda em tudo.
+Jogo de passagem de ano para famílias ou equipas (de 2 a 10; por omissão são quatro famílias), feito para ser mostrado na televisão a partir do computador, como uma apresentação. Quem tem o computador é o Guardião do Portal: passa os diapositivos, dá os pontos e manda em tudo.
 
 **Jogar:** https://neteinstein.github.io/NewYearGame/
 
@@ -8,11 +8,11 @@ Também funciona sem internet: basta abrir o `index.html` num browser (Chrome, E
 
 ## Como corre a noite
 
-1. **Abertura** e **Configuração**: confirma as famílias, escolhe o avatar de cada uma, diz quem são os adultos e as crianças e, se quiseres, afina a ordem do jogo.
+1. **Abertura** e **Configuração**: confirma as famílias (ou equipas), escolhe o avatar de cada uma, diz quem são os adultos e as crianças e, se quiseres, afina a ordem do jogo.
 2. **Quatro rondas**, uma por universo (Hippies, Star Wars, Hobbits e Rambo / Tropa). Cada ronda tem:
-   - 4 perguntas, uma sobre cada família e por ordem aleatória, para não saírem todas seguidas sobre a mesma. As outras três famílias respondem, a família visada conta a verdade e o Guardião carrega na resposta certa e em quem acertou. Enquanto dura a pergunta, a família visada sai do placar, porque não responde;
+   - uma pergunta sobre cada família (4 perguntas com as quatro famílias de origem), por ordem aleatória, para não saírem todas seguidas sobre a mesma. As outras famílias respondem, a família visada conta a verdade e o Guardião carrega na resposta certa e em quem acertou. Enquanto dura a pergunta, a família visada sai do placar, porque não responde;
    - 1 anomalia: uma carta de caos tirada à sorte;
-   - 2 duelos entre as quatro famílias;
+   - 2 duelos entre todas as famílias;
    - a classificação.
 3. **Ronda final**: o Pokerface (para as crianças) e, só para adultos, o Desafio de Poseidon e o Electro Boost, que vale a dobrar.
 4. **Pódio** e contagem decrescente para a meia-noite.
@@ -26,6 +26,8 @@ O botão **Configurar**, no topo, abre a configuração em qualquer altura. Tem 
 **Famílias e pontos**
 
 - Nome, tema e avatar de cada família, e quem são os adultos e as crianças.
+- **Quantas jogam**: de 2 a 10. **Juntar família** acrescenta uma (o nome fica «Família 5», «Família 6»… até lhe dares outro) e **Tirar esta família do jogo**, no fundo de cada cartão, tira-a. Com mais de quatro, a lista desliza para o lado. **Repor as famílias originais** volta às quatro de `js/data.js`.
+- **Chamar-lhes equipas** troca a palavra «família» por «equipa» em todo o jogo (e **Chamar-lhes famílias** volta atrás). Os nomes que escreveste ficam como estão.
 - **Pontos**: a pontuação de cada família. Serve para começar com pontos já definidos, por exemplo se o jogo teve de ser recomeçado noutro computador ou noutro browser. Escreve os pontos que cada família tinha e segue.
 
 **Ordem do jogo**
@@ -33,7 +35,8 @@ O botão **Configurar**, no topo, abre a configuração em qualquer altura. Tem 
 - Uma coluna por ronda. As setas no cimo da coluna mudam a ordem das rondas, e **Esta ronda entra no jogo** deixa a ronda de fora: é assim que se escolhe quantas rondas se jogam.
 - Em cada ronda: a ordem das perguntas, quais entram e quais ficam de fora, e se há anomalia. Cada pergunta mostra a família sobre quem é. As setas para cima e para baixo mudam a ordem e, na ponta da lista, passam a pergunta para a ronda vizinha.
 - **Baralhar as perguntas** volta a misturá-las: uma sobre cada família em cada ronda, por ordem aleatória.
-- Os duelos sobem e descem dentro da ronda e passam para a coluna vizinha com as setas para os lados: outra ronda, a ronda final ou a reserva.
+- Os duelos sobem e descem dentro da ronda e passam para a coluna vizinha com as setas para os lados: outra ronda ou a ronda final.
+- **+ Juntar duelo** abre o **catálogo**: os duelos que não estão em nenhuma coluna (há 50 ao todo). Carrega num para o juntar a essa coluna; o `?` mostra como se joga e o material. O `×` ao lado de um duelo devolve-o ao catálogo.
 - **Repor a ordem original** volta às rondas e aos duelos de `js/data.js`, com as perguntas outra vez baralhadas.
 
 - Carregar no nome de um duelo abre a ficha dele: como se joga, quem joga, material e pontos.
@@ -43,7 +46,14 @@ Mudar a ordem não mexe nos pontos nem nos resultados já dados.
 **Material**
 
 - Um cartão por cada duelo que está no jogo (rondas e ronda final), pela ordem em que se jogam, com o que é preciso ter à mão. A lista muda sozinha quando mexes na «Ordem do jogo».
-- Carrega num material para o marcares como pronto. O material dos duelos de reserva aparece à parte, em baixo.
+- Carrega num material para o marcares como pronto. O material dos duelos do catálogo está na ficha de cada um (**Abrir o catálogo**, em baixo).
+
+### Com mais ou menos de quatro famílias
+
+- As quatro rondas ficam sempre, com os seus universos. Se tirares uma das famílias de origem, a ronda dela continua no jogo (só com o tema) e as perguntas sobre ela saem.
+- Uma família nova traz quatro perguntas próprias, das que servem para qualquer grupo («Quem da Família 5 vai adormecer primeiro depois da meia-noite?»), uma por ronda. As respostas são os jogadores dela, por isso junta-lhe os nomes: sem jogadores, as perguntas não saem.
+- **Pontos dos duelos**: com 4 ou mais, 300, 200 e 100 para os três primeiros; com 3, 300 e 150; com 2, 300 para quem ganha.
+- O placar encolhe sozinho: cartões grandes até 4, mais estreitos com 5 e 6, e duas filas de 7 a 10. No pódio, com mais de quatro, o primeiro passo mostra do 4.º lugar para baixo de uma vez.
 
 ## Adaptar durante o jogo
 
@@ -55,7 +65,7 @@ No Mapa há também três atalhos para quem gere o jogo, todos sem perder os pon
 - **Ir para a ronda final**;
 - **Acabar já: ir para o pódio**, se a meia-noite estiver à porta.
 
-Os duelos de reserva ficam «fora do caminho», por baixo do mapa.
+Os duelos de reserva ficam «fora do caminho»: por baixo do mapa, **Abrir o catálogo de duelos** mostra-os todos. Carrega num para o jogar já; quando acabar, o jogo volta ao sítio onde estava.
 
 ## Duelos e jogadores
 
@@ -63,8 +73,9 @@ Em cada duelo, cada família escolhe **um** jogador. No diapositivo do duelo, o 
 
 - As famílias não têm todas o mesmo tamanho, por isso os jogadores podem repetir. O jogo mostra quem já jogou e o sorteio dá sempre prioridade a quem jogou menos vezes.
 - Nos duelos só para adultos (Destruir a Estrela da Morte, Desafio de Poseidon e Electro Boost) só aparecem os adultos de cada família. No Pokerface só aparecem as crianças.
-- Quando um duelo aparece, toca a música assustadora. Depois de jogarem, carrega nas famílias pela ordem de chegada e em **Dar os pontos**: 300, 200, 100 e 0.
-- O **Pokerface** pontua de outra maneira: cada família vota nos três jogadores das outras (apanhou o molho estranho ou não?) e o Guardião marca quantos palpites cada família acertou, de 0 a 3. Cada palpite certo vale 100 pontos.
+- Quando um duelo aparece, toca a música assustadora. Depois de jogarem, carrega nas famílias pela ordem de chegada e em **Dar os pontos**: 300, 200, 100 e 0 (com 2 ou 3 famílias, vê «Com mais ou menos de quatro famílias»).
+- O **Pokerface** pontua de outra maneira: cada família vota nos jogadores das outras (apanhou o molho estranho ou não?) e o Guardião marca quantos palpites cada família acertou. Acertar em todos vale 300 pontos; acertar em parte vale a parte que lhe cabe (com quatro famílias são 3 palpites, 100 pontos cada).
+- Nas Estátuas do Multiverso, na Dança das Cadeiras e na Batata Quente, o botão do cronómetro (tecla `T`) também manda na música: pára-a e volta a pô-la a tocar.
 
 ## Teclas
 
@@ -72,21 +83,23 @@ Em cada duelo, cada família escolhe **um** jogador. No diapositivo do duelo, o 
 | --- | --- |
 | `→` `Espaço` `Enter` | Avançar |
 | `←` | Recuar |
-| `1` `2` `3` `4` | Dar 100 pontos à família 1, 2, 3 ou 4 |
-| `Shift` + `1` `2` `3` `4` | Tirar 100 pontos |
+| `1` `2` `3` `4` … | Dar 100 pontos à família com esse número no placar (`0` é a décima) |
+| `Shift` + número | Tirar 100 pontos |
 | `Z` | Anular a última pontuação |
 | `T` | Começar ou parar o cronómetro |
 | `J` | Escolher os jogadores de um duelo |
 | `R` | Sortear os jogadores que faltam |
-| `M` | Mapa do jogo: ir a qualquer diapositivo, saltar rondas, acabar mais cedo, duelos de reserva |
+| `M` | Mapa do jogo: ir a qualquer diapositivo, saltar rondas, acabar mais cedo, catálogo de duelos |
 | `C` | Classificação |
 | `F` | Ecrã inteiro |
 | `N` / `S` | Ligar ou desligar a música / todo o som |
 | `Esc` | Fechar janelas |
 
-O placar também tem botões `−50` e `+50` por família. Numa pergunta, a tecla da família visada não faz nada.
+O placar também tem botões `−50` e `+50` por família. Numa pergunta, a tecla da família visada não faz nada. No Choque Virtual as teclas são `Q` `C` `M` `P` e, para as famílias seguintes, `Z` `T` `L` `A` `U` `X`.
 
 ## Material para os duelos
+
+As quantidades são para quatro famílias; com mais ou menos, conta um por jogador.
 
 | Duelo | Quem joga | Material |
 | --- | --- | --- |
@@ -102,15 +115,21 @@ O placar também tem botões `−50` e `+50` por família. Numa pergunta, a tecl
 | Desafio de Poseidon, Deus dos Mares | só adultos | o que o desafio pedir |
 | Electro Boost | só adultos | a máquina dos choques |
 
-Duelos de reserva (no Mapa): línguas-da-sogra e copos de plástico, serpentinas, papel higiénico, meias-calças com bolas de ténis e garrafas vazias.
+### O catálogo: mais 39 duelos de reserva
 
-Vários duelos vêm de [pedrovicente.pt/games](https://www.pedrovicente.pt/pt/games); cada diapositivo tem a ligação para o jogo original.
+Escolhidos por pedirem pouco material, darem para quatro ou mais jogadores e serem de rir. Entram no jogo pela «Ordem do jogo» (**+ Juntar duelo**) ou jogam-se a meio, pelo Mapa.
+
+- **Sem material nenhum:** Guerra dos Polegares, O Rei Manda (crianças), Ninja, Pedra, Papel, Multiverso, Mala para o Multiverso, Estátuas do Multiverso.
+- **Com o que há em casa:** Colher no Nariz, Não Deixes Cair o Copo, Levanta-te e Anda, Copos às Cambalhotas (copos de plástico), Moedas no Cotovelo, Dentro ou Fora (uma corda ou fita-cola), Luta das Meias (crianças), Caça ao Par (meias), Livro na Cabeça, Mãos Cruzadas (uma mesa), Dança das Cadeiras, Batata Quente, Limbo Interdimensional (cabo de vassoura), Sopro na Parede (folhas A4), A Caixa Encolhe (caixa de cereais), Veste a Camisola (camisola larga e balão), Quem Sou Eu? (post-its), Adivinha a Música (telemóvel e coluna), Colheres (baralho de cartas e colheres), Corrida até 50 (2 dados, papel e caneta).
+- **Com uma ida à despensa:** Gravidade Zero e Marcha do Pinguim (balões), Garrafa Acrobata e Pesca da Garrafa (garrafas de plástico e palhinhas), Bola ao Sopro (bolas de pingue-pongue e palhinhas), Desenrola o Rolo e Na Teia da Aranha Gigante (papel higiénico), Corrida do Ovo na Colher (ovos cozidos), Degelo Global (cubos de gelo), Desembrulha com Uma Mão (rebuçados), Corrida das Serpentinas, Língua-da-Sogra Demolidora, Tromba Demolidora (meias-calças, bolas de ténis e garrafas vazias).
+
+Quase todos os duelos vêm de [pedrovicente.pt/games](https://www.pedrovicente.pt/pt/games); cada diapositivo e cada ficha têm a ligação para o jogo original.
 
 ## Mudar o conteúdo
 
-Está tudo em [`js/data.js`](js/data.js): famílias por omissão, perguntas, duelos (regras, material, quem pode jogar, tempo), anomalias e pontos. As regras do **Desafio de Poseidon** e do **Electro Boost** são um texto genérico: escreve lá as verdadeiras.
+Está tudo em [`js/data.js`](js/data.js): famílias por omissão, perguntas (as de cada família e as que servem para as famílias novas), duelos (regras, material, quem pode jogar, tempo), anomalias e pontos. As regras do **Desafio de Poseidon** e do **Electro Boost** são um texto genérico: escreve lá as verdadeiras.
 
-Os duelos que não estão em nenhuma ronda nem na ronda final ficam de reserva, no Mapa.
+Os duelos que não estão em nenhuma ronda nem na ronda final ficam de reserva, no catálogo.
 
 Os nomes das famílias, os temas, os avatares, os jogadores, os pontos e a ordem do jogo também se mudam no próprio jogo, em «Configurar».
 
