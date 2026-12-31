@@ -162,6 +162,7 @@
     return {
       v: 2,
       familias, desig,   // desig: como se chamam os grupos no jogo, 'familias' ou 'equipas'
+      avOmissao: 1,      // os avatares por omissão já são os desta versão (ver carregar)
       idx: 0, passo: 0, onde: 'titulo', plano: planoNovo(familias),
       pontos: Object.fromEntries(familias.map(f => [f.id, 0])),
       historico: [], perguntas: {}, duelos: {}, anomalias: {}, dobro: false, jogou: {}, voltar: null,
@@ -203,6 +204,13 @@
       E.desig = E.desig === 'equipas' ? 'equipas' : 'familias';
       if (!E.pontos || typeof E.pontos !== 'object') E.pontos = {};
       for (const f of E.familias) if (typeof E.pontos[f.id] !== 'number') E.pontos[f.id] = 0;
+      // O avatar por omissão da Família Trovão passou a ser o Zé Ramboia. Um jogo guardado antes disso, que ainda
+      // tenha o antigo, acompanha a mudança uma única vez; quem já escolheu outro fica com o que escolheu.
+      if (!s.avOmissao) {
+        const c = E.familias.find(x => x.id === 'tropa');
+        if (c && c.avatar === 'malagueta' && !E.familias.some(x => x.avatar === 'ramboia')) c.avatar = 'ramboia';
+        E.avOmissao = 1;
+      }
     }
     E.plano = arranjarPlano(E.plano);
     construirRoteiro();
