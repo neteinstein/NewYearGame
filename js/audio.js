@@ -484,6 +484,11 @@ window.Som = (() => {
       [.85, 1.15, 1.65, 1.95].forEach(dt => bombo(t + dt, 0.5));
       [1.0, 1.4, 1.5, 1.8, 2.3, 2.4, 2.5, 2.6].forEach(dt => tarola(t + dt, 0.14));
       ruido({ t: t + 2.2, d: 1.8, v: 0.22, a: 0.6, r: 0.9, filtro: { tipo: 'lowpass', f: 320 }, trem: 13 });
+    } else {
+      // famílias sem universo próprio (as que se juntam na configuração): um arpejo de portal a abrir
+      [60, 64, 67, 72, 76, 79].forEach((m, i) => nota({ f: hz(m), t: t + i * 0.11, d: 0.5, v: 0.11, tipo: 'triangle', r: 0.4, rev: 0.5 }));
+      nota({ f: hz(84), t: t + 0.72, d: 1.1, v: 0.09, r: 0.9, rev: 0.6 });
+      for (let i = 0; i < 6; i++) prato(t + i * 0.11, 0.04, 0.05);
     }
   });
 
