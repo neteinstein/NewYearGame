@@ -1,7 +1,8 @@
 /*
  * Multiverso da Loucura — conteúdo do jogo.
  * Podes mudar tudo aqui: famílias por omissão, perguntas, duelos e anomalias.
- * (Os nomes das famílias, o avatar e os jogadores também se editam no próprio jogo, em «Famílias».)
+ * (Os nomes das famílias, o avatar e os jogadores também se editam no próprio jogo, em «Configurar»,
+ * onde também se juntam ou tiram famílias, de 2 a 10, e se escolhe chamar-lhes «famílias» ou «equipas».)
  */
 window.MULTIVERSO = {
 
@@ -9,12 +10,18 @@ window.MULTIVERSO = {
   pontos: {
     pergunta: 100,            // por cada família que acerta
     ninguemAcertou: 100,      // para a família da pergunta, se ninguém acertar
-    duelo: [300, 200, 100, 0],// 1.º, 2.º, 3.º e 4.º lugar
+    duelo: [300, 200, 100, 0],// 1.º, 2.º e 3.º lugar; daí para baixo ninguém pontua (com 3 famílias: 300, 150, 0; com 2: 300, 0)
     botao: 50,                // botões + e − do placar
-    tecla: 100                // teclas 1 a 4 (Shift tira)
+    tecla: 100                // teclas 1 a 9 e 0 (Shift tira)
   },
 
-  /* As quatro famílias. O «universo» decide o cenário, as cores e os sons. */
+  /* Quantas famílias (ou equipas) podem jogar, e as cores das que se juntam na configuração */
+  equipas: {
+    min: 2, max: 10,
+    cores: ['#ff8a1f', '#b388ff', '#2ee6c8', '#ff5d6c', '#7aa2ff', '#f4e3b2', '#ff9ecb', '#c6f24e', '#ffb86b', '#9be7ff']
+  },
+
+  /* As famílias por omissão. O «universo» decide o cenário, as cores e os sons. */
   familias: [
     {
       id: 'reis', nome: 'Família Reis', tema: 'Hippies', universo: 'hippie',
@@ -106,7 +113,42 @@ window.MULTIVERSO = {
     }
   ],
 
-  /* Os duelos da ronda final (o último vale a dobrar). Os duelos que não estão em nenhuma ronda nem na final ficam de reserva, no Mapa. */
+  /*
+   * Perguntas para as equipas que se juntam na configuração (as que não têm ronda própria aqui em cima).
+   * Cada equipa nova fica com quatro destas, uma por ronda. {familia} é trocado pelo nome da equipa.
+   */
+  perguntas_genericas: [
+    { texto: 'Quem da {familia} vai adormecer primeiro depois da meia-noite', opcoes: 'todos' },
+    { texto: 'Quem da {familia} é o primeiro a ir para a pista de dança', opcoes: 'todos' },
+    { texto: 'Quem da {familia} canta mais alto no duche', opcoes: 'todos' },
+    { texto: 'Quem da {familia} come mais passas à meia-noite', opcoes: 'todos' },
+    { texto: 'Quem da {familia} sabe mais letras de músicas de cor', opcoes: 'todos' },
+    { texto: 'Quem da {familia} tira as melhores fotografias', opcoes: 'todos' },
+    { texto: 'Quem da {familia} acorda sempre mais bem-disposto', opcoes: 'todos' },
+    { texto: 'Quem da {familia} sobrevivia mais tempo numa ilha deserta', opcoes: 'todos' },
+    { texto: 'Quem da {familia} conta as melhores anedotas', opcoes: 'todos' },
+    { texto: 'Quem da {familia} ganhava um concurso de culinária', opcoes: 'todos' },
+    { texto: 'Quem da {familia} faz as melhores imitações', opcoes: 'todos' },
+    { texto: 'Quem da {familia} é o maior fã de sobremesas', opcoes: 'todos' },
+    { texto: 'Quem da {familia} dá os melhores abraços', opcoes: 'todos' },
+    { texto: 'Quem da {familia} era capaz de correr uma maratona já amanhã', opcoes: 'todos' },
+    { texto: 'Quem da {familia} leva os jogos de tabuleiro mais a sério', opcoes: 'todos' },
+    { texto: 'Quem da {familia} tem o riso mais contagiante', opcoes: 'todos' },
+    { texto: 'Quem da {familia} faz as melhores panquecas', opcoes: 'todos' },
+    { texto: 'Quem da {familia} manda no karaoke', opcoes: 'todos' },
+    { texto: 'Quem da {familia} está sempre pronto para uma aventura', opcoes: 'todos' },
+    { texto: 'Quem da {familia} se lembra dos aniversários de toda a gente', opcoes: 'todos' },
+    { texto: 'Quem da {familia} chega sempre primeiro quando há festa', opcoes: 'todos' },
+    { texto: 'Quem da {familia} ganhava um concurso de dança', opcoes: 'todos' },
+    { texto: 'Quem da {familia} é o melhor a guardar segredos', opcoes: 'todos' },
+    { texto: 'Quem da {familia} vai cumprir as resoluções de Ano Novo', opcoes: 'todos' }
+  ],
+
+  /*
+   * Os duelos da ronda final (o último vale a dobrar).
+   * Os duelos que não estão em nenhuma ronda nem na final ficam no catálogo: na configuração, em «Ordem do jogo»,
+   * juntam-se a qualquer ronda; durante o jogo, vão-se buscar ao Mapa.
+   */
   duelos_finais: ['pokerface', 'poseidon', 'electroboost'],
 
   /*
@@ -116,6 +158,8 @@ window.MULTIVERSO = {
    *            'qualquer' -> adultos e crianças
    * tempo: segundos do cronómetro (0 = sem cronómetro)
    * musica: o que toca enquanto o cronómetro corre ('tensao' por omissão, 'danca' para dançar)
+   * silencio: true -> quando se pára o cronómetro fica tudo calado (para as estátuas, as cadeiras e a batata quente)
+   * As regras escrevem-se sem contar com um número certo de famílias: tanto dão para 2 como para 10.
    * base: o jogo original em pedrovicente.pt/games
    */
   duelos: {
@@ -137,7 +181,7 @@ window.MULTIVERSO = {
       jogadores: 'qualquer', tempo: 60,
       material: ['Nada. (Chantilly em spray para a cara de quem perder, se houver coragem.)'],
       regras: [
-        'Mini-torneio: duas meias-finais, depois o jogo do 3.º lugar e a final.',
+        'Mini-torneio a eliminar, dois a dois: quem ganha segue em frente, até à final. Os outros lugares são pela ordem de saída.',
         'Frente a frente, olhos nos olhos. Vale fazer caretas, não vale tocar nem falar.',
         'O primeiro a sorrir ou a rir perde.',
         'Se ninguém se rir num minuto, o público decide com aplausos.'
@@ -211,7 +255,7 @@ window.MULTIVERSO = {
       jogadores: 'qualquer', tempo: 60,
       material: ['1 copo de água por jogador (farinha ou açúcar em pó para os mais duros)', 'Toalhas e um chão que se possa limpar'],
       regras: [
-        'Os quatro comandos foram capturados: enchem a boca de água e põem-se em fila, virados para o inimigo.',
+        'Os comandos foram capturados: enchem a boca de água e põem-se em fila, virados para o inimigo.',
         'O resto da sala tem 1 minuto para os fazer rir: caretas, piadas, danças. Só não vale tocar.',
         'Quem se rir, cuspir ou engolir cedeu ao interrogatório e está fora.',
         'Ganha o último de boca cheia. Se sobrar mais do que um, há prolongamento.'
@@ -223,20 +267,20 @@ window.MULTIVERSO = {
      */
     /*
      * Pokerface: aqui não há ordem de chegada. Ganham pontos as famílias que adivinharem quem apanhou o molho estranho.
-     * pontuacao: 'palpites' faz o jogo pedir quantos palpites cada família acertou (de 0 a `palpites`),
-     * e cada palpite certo vale `pontosPalpite` pontos.
+     * pontuacao: 'palpites' faz o jogo pedir quantos palpites cada família acertou (um por cada uma das outras famílias).
+     * Acertar em todos vale `pontosMax` pontos; acertar em parte vale a parte que lhe cabe (com 4 famílias, 100 por palpite).
      */
     pokerface: {
       nome: 'Pokerface', icone: '😐',
       base: null,
       jogadores: 'crianca', tempo: 0,
-      pontuacao: 'palpites', palpites: 3, pontosPalpite: 100,
-      material: ['4 tostas pequenas', 'Ketchup', 'Um molho estranho mas inofensivo: mostarda, maionese, molho de soja ou sumo de limão', 'Um copo de água por jogador'],
+      pontuacao: 'palpites', pontosMax: 300,
+      material: ['1 tosta pequena por jogador', 'Ketchup', 'Um molho estranho mas inofensivo: mostarda, maionese, molho de soja ou sumo de limão', 'Um copo de água por jogador'],
       regras: [
         'Às escondidas, um adulto prepara uma tosta por jogador, com um pingo de ketchup. Por baixo do pingo pode estar, ou não, um molho estranho.',
-        'Cada família envia uma criança. Os quatro comem a tosta ao mesmo tempo e aguentam a pokerface: cara séria e nem uma palavra.',
-        'Cada família vota nos três jogadores das outras famílias: apanhou o molho estranho ou não?',
-        'No fim revela-se a verdade. Cada palpite certo vale 100 pontos para a família que acertou.'
+        'Cada família envia uma criança. Comem todos a tosta ao mesmo tempo e aguentam a pokerface: cara séria e nem uma palavra.',
+        'Cada família vota em cada jogador das outras famílias: apanhou o molho estranho ou não?',
+        'No fim revela-se a verdade. Acertar em todos os palpites vale 300 pontos; acertar em parte vale a parte que lhe cabe.'
       ],
       nota: 'Nada de picante: o molho é só esquisito, nunca mau. Só come quem quiser, e os pais dizem antes se há alergias.'
     },
@@ -268,7 +312,7 @@ window.MULTIVERSO = {
       nota: 'Só adultos, e só quem quiser. Fica de fora quem tiver pacemaker, problemas de coração, epilepsia ou estiver grávida.'
     },
 
-    /* Reserva */
+    /* Catálogo: os duelos daqui para baixo ficam de reserva até os juntares a uma ronda */
     linguasogra: {
       nome: 'Língua-da-Sogra Demolidora', icone: '🥳',
       base: { nome: 'Língua-da-Sogra Derruba Copos', ancora: 'party-blower-cup-knockdown' },
@@ -324,10 +368,422 @@ window.MULTIVERSO = {
       jogadores: 'qualquer', tempo: 0,
       material: ['Nada'],
       regras: [
-        'Mini-torneio: duas meias-finais, depois o jogo do 3.º lugar e a final.',
+        'Mini-torneio a eliminar, dois a dois: quem ganha segue em frente, até à final. Os outros lugares são pela ordem de saída.',
         'Dedos entrelaçados, polegares para cima. Todos juntos: «Um, dois, três, quatro, declaro a guerra dos polegares!»',
         'Ganha o ponto quem prender o polegar do outro enquanto conta até três.',
         'Cada duelo é à melhor de três.'
+      ]
+    },
+
+    /* Mais jogos de pedrovicente.pt/games: pouco material, muita palhaçada, e todos dão para muitas famílias ao mesmo tempo */
+    gravidade: {
+      nome: 'Gravidade Zero', icone: '🎈',
+      base: { nome: 'Desafiar a Gravidade', ancora: 'defy-gravity' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['2 balões cheios por jogador e alguns de reserva'],
+      regras: [
+        'Cada jogador fica com 2 balões e põe uma mão atrás das costas.',
+        'Ao sinal, atirem os balões ao ar e mantenham-nos lá em cima, só com toques da mão livre.',
+        'Balão que toque no chão, ou jogador que use outra parte do corpo, está fora.',
+        'Ganha o último com os balões no ar. Se ao fim de 1 minuto sobrar mais do que um, cada um recebe mais um balão.'
+      ]
+    },
+    garrafa: {
+      nome: 'Garrafa Acrobata', icone: '🍾',
+      base: { nome: 'Garrafa Acrobata', ancora: 'water-bottle-flip' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['1 garrafa de plástico de meio litro por jogador, com um terço de água e bem fechada', '1 mesa'],
+      regras: [
+        'Segurem a garrafa pelo gargalo e atirem-na ao ar, para dar uma volta completa.',
+        'Conta 1 ponto sempre que ela aterra de pé na mesa e fica parada.',
+        'Depois de cada tentativa, apanhem a garrafa e lancem outra vez. Alguém da família conta os pontos em voz alta.',
+        'Ganha quem tiver mais aterragens perfeitas num minuto.'
+      ]
+    },
+    rolo: {
+      nome: 'Desenrola o Rolo', icone: '🧻',
+      base: { nome: 'Desenrola o Rolo', ancora: 'toilet-paper-unroll' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['1 rolo de papel higiénico por jogador (dos baratos)'],
+      regras: [
+        'Rolo numa mão, a outra atrás das costas.',
+        'Ao sinal, desenrolem o rolo inteiro só com essa mão.',
+        'Não vale usar a outra mão, os dentes nem pousar o rolo. Se o papel rasgar, continuem.',
+        'Ganha o primeiro a chegar ao tubo de cartão. Ao fim de 1 minuto, ganha quem tiver o rolo mais magro.'
+      ]
+    },
+    colhernariz: {
+      nome: 'Colher no Nariz', icone: '🥄',
+      base: { nome: 'Colher no Nariz', ancora: 'spoon-balance' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['1 colher de metal por jogador'],
+      regras: [
+        'Aqueçam a colher com o bafo e pendurem-na na ponta do nariz, com a parte côncava virada para a cara.',
+        'Quando ficar presa, tirem as mãos. A partir daí ninguém lhe toca.',
+        'Se a colher cair, o jogador sai.',
+        'Ganha o último com a colher no nariz. Se ao fim de 1 minuto houver vários, o desempate é a andar pela sala.'
+      ],
+      nota: 'Nariz sem creme e colher sem gordura colam melhor.'
+    },
+    ovocolher: {
+      nome: 'Corrida do Ovo na Colher', icone: '🥚',
+      base: { nome: 'Corrida do Ovo na Colher', ancora: 'egg-and-spoon-race' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 colher de sopa por jogador', '1 ovo cozido por jogador (ou uma bola de pingue-pongue)', 'Fita-cola para marcar a partida e a meta'],
+      regras: [
+        'Marquem a partida e a meta, a uns 6 metros uma da outra.',
+        'Colher numa mão, ovo em cima da colher e a outra mão atrás das costas.',
+        'Ao sinal, vão até à meta e voltem. Se o ovo cair, recomeçam da partida.',
+        'Os lugares são pela ordem de chegada.'
+      ]
+    },
+    pinguim: {
+      nome: 'Marcha do Pinguim', icone: '🐧',
+      base: { nome: 'Balão entre os Joelhos', ancora: 'balloon-waddle' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 balão cheio por jogador e alguns de reserva', 'Fita-cola para marcar a partida e a meta'],
+      regras: [
+        'Balão preso entre os joelhos e mãos atrás das costas.',
+        'Ao sinal, avancem aos saltinhos até à meta, como pinguins.',
+        'Se o balão cair ou rebentar, voltam à partida.',
+        'Os lugares são pela ordem de chegada.'
+      ]
+    },
+    gelo: {
+      nome: 'Degelo Global', icone: '🧊',
+      base: { nome: 'Corrida do Cubo de Gelo', ancora: 'ice-cube-race' },
+      jogadores: 'qualquer', tempo: 180,
+      material: ['1 cubo de gelo por jogador, todos do mesmo tamanho', 'Papel de cozinha ou toalhas'],
+      regras: [
+        'Cada jogador recebe um cubo de gelo, todos ao mesmo tempo.',
+        'Ao sinal, derretam o cubo o mais depressa possível: mãos, bafo e calor do corpo.',
+        'Não vale pôr na boca, usar água quente nem parti-lo.',
+        'Ganha o primeiro a ficar sem gelo. Aos 3 minutos, ganha quem tiver o cubo mais pequeno.'
+      ]
+    },
+    moedas: {
+      nome: 'Moedas no Cotovelo', icone: '🪙',
+      base: { nome: 'Moedas no Cotovelo', ancora: 'elbow-coin-catch' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['10 moedas (ou caricas) por jogador'],
+      regras: [
+        'Dobrem o braço para trás, com a mão junto ao ombro e o cotovelo apontado para a frente.',
+        'Empilhem as moedas no antebraço. Num gesto rápido, baixem o cotovelo e apanhem-nas no ar com a mesma mão.',
+        'A primeira ronda é com 2 moedas e em cada ronda junta-se mais uma. Há duas tentativas por ronda.',
+        'Quem deixar cair moedas nas duas tentativas sai. Ganha o último em jogo.'
+      ]
+    },
+    copocabeca: {
+      nome: 'Não Deixes Cair o Copo', icone: '🥤',
+      base: { nome: 'Não Deixes Cair o Copo', ancora: 'dont-drop-your-cup' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 copo de plástico por jogador'],
+      regras: [
+        'Cada jogador equilibra um copo de plástico virado ao contrário na cabeça.',
+        'Ao sinal, tentem deitar abaixo os copos dos outros. Só se toca nos copos: nada de empurrar nem agarrar ninguém.',
+        'É proibido tocar no próprio copo, nem que seja para o endireitar.',
+        'Copo no chão, jogador fora. Ganha o último com o copo na cabeça.'
+      ],
+      nota: 'Abram espaço no meio da sala, longe de tudo o que parta.'
+    },
+    levantar: {
+      nome: 'Levanta-te e Anda', icone: '🙃',
+      base: { nome: 'Levantar com o Copo', ancora: 'stand-up-cup-challenge' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['1 copo de plástico por jogador'],
+      regras: [
+        'Os jogadores deitam-se de costas no chão, lado a lado, com um copo virado ao contrário na testa.',
+        'Ao sinal, têm de se pôr de pé sem deixar cair o copo.',
+        'As mãos podem apoiar-se no chão, mas nunca tocar no copo. Se cair, deitam-se e recomeçam.',
+        'Ganha o primeiro de pé com o copo na testa. Os outros lugares são pela ordem de chegada.'
+      ]
+    },
+    dentrofora: {
+      nome: 'Dentro ou Fora', icone: '⭕',
+      base: { nome: 'Dentro, Fora ou Prenda', ancora: 'in-out-or-belt' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['Uma corda, um fio ou fita-cola para marcar um círculo no chão'],
+      regras: [
+        'Marquem um círculo grande no chão. Os jogadores ficam à volta, do lado de fora.',
+        'O Guardião do Portal grita «dentro!» ou «fora!» e todos saltam para esse lado.',
+        'As ordens vão ficando mais rápidas e podem repetir-se, para apanhar os distraídos.',
+        'Quem saltar para o lado errado, ou se mexer quando a ordem não mudou, sai. Ganha o último.'
+      ]
+    },
+    bombons: {
+      nome: 'Desembrulha com Uma Mão', icone: '🍬',
+      base: { nome: 'Desembrulhar com Uma Mão', ancora: 'candy-hands' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['10 rebuçados ou bombons embrulhados por jogador'],
+      regras: [
+        'Um monte de doces embrulhados à frente de cada jogador. Uma mão atrás das costas.',
+        'Ao sinal, desembrulhem os doces com uma mão só, um de cada vez.',
+        'Só conta o doce que estiver completamente fora do papel. Não vale usar a boca.',
+        'Ganha quem desembrulhar mais num minuto. E sim, no fim podem comê-los.'
+      ]
+    },
+    meias: {
+      nome: 'Luta das Meias', icone: '🧦',
+      base: { nome: 'Luta das Meias', ancora: 'sock-wrestling' },
+      jogadores: 'crianca', tempo: 0,
+      material: ['1 par de meias calçado por jogador', 'Um tapete ou uma zona macia'],
+      regras: [
+        'Os jogadores ficam de joelhos no tapete, só com as meias nos pés.',
+        'Ao sinal, tentem tirar as meias aos outros e proteger as vossas.',
+        'Sempre de joelhos. Nada de bater, arranhar ou puxar cabelos.',
+        'Quem perder as duas meias sai. Ganha o último com uma meia calçada.'
+      ]
+    },
+    sopro: {
+      nome: 'Bola ao Sopro', icone: '🌬️',
+      base: { nome: 'Bola ao Sopro', ancora: 'blow-the-ball' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 bola de pingue-pongue por jogador', '1 palhinha por jogador', '1 mesa comprida'],
+      regras: [
+        'Cada bola começa numa ponta da mesa. A meta é a ponta do outro lado.',
+        'Ao sinal, soprem pela palhinha para levar a bola até à meta.',
+        'Sem mãos e sem tocar na bola com a palhinha. Se cair pelo lado, volta ao início.',
+        'Os lugares são pela ordem de chegada à beira da mesa.'
+      ]
+    },
+    coposvirados: {
+      nome: 'Copos às Cambalhotas', icone: '🤸',
+      base: { nome: 'Corrida de Copos Virados', ancora: 'cup-flip-race' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['5 copos de plástico por jogador', '1 mesa comprida'],
+      regras: [
+        'Alinhem os 5 copos de boca para cima, com a borda um pouco fora da mesa.',
+        'Com um toque por baixo, façam o primeiro copo dar uma cambalhota e aterrar de boca para baixo.',
+        'Só passam ao copo seguinte quando o anterior ficar virado. Se cair ao chão, voltam a pô-lo no sítio.',
+        'Ganha o primeiro a virar os 5 copos.'
+      ]
+    },
+    pescagarrafa: {
+      nome: 'Pesca da Garrafa', icone: '🎣',
+      base: { nome: 'A Garrafa na Palhinha', ancora: 'bottle-on-a-straw' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['1 garrafa de plástico vazia por jogador', '1 palhinha por jogador'],
+      regras: [
+        'Dobrem a ponta da palhinha em forma de gancho. A garrafa fica de pé na mesa.',
+        'Palhinha na boca e mãos atrás das costas. Ao sinal, enganchem a palhinha no anel do gargalo.',
+        'Levantem a garrafa da mesa e aguentem-na no ar três segundos.',
+        'Os lugares são pela ordem em que conseguirem. Quem a deixar cair pode tentar outra vez.'
+      ]
+    },
+    papelparede: {
+      nome: 'Sopro na Parede', icone: '📄',
+      base: { nome: 'Segura o Papel na Parede', ancora: 'keep-the-paper-up' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 folha A4 por jogador', 'Um bocado de parede lisa', 'Um telemóvel para cronometrar'],
+      regras: [
+        'Um jogador de cada vez encosta a folha à parede com uma mão.',
+        'Começa a soprar contra o papel e tira a mão: o cronómetro arranca aí.',
+        'Só o sopro pode segurar a folha. Sem mãos, sem nariz e sem encostar o corpo.',
+        'O tempo pára quando a folha descola. Ganha quem aguentar mais tempo.'
+      ]
+    },
+    camisola: {
+      nome: 'Veste a Camisola', icone: '👕',
+      base: { nome: 'Camisola sem Deixar Cair o Balão', ancora: 'sweater-without-dropping-the-balloon' },
+      jogadores: 'qualquer', tempo: 90,
+      material: ['1 camisola larga por jogador', '1 balão cheio por jogador'],
+      regras: [
+        'Cada jogador começa com o balão na mão e a camisola no chão.',
+        'Ao sinal, atirem o balão ao ar e vistam a camisola sem o deixar cair.',
+        'Vale dar toques no balão com as mãos, a cabeça ou os cotovelos. Se tocar no chão, tirem a camisola e recomecem.',
+        'Ganha o primeiro com a cabeça e os dois braços lá dentro. Os outros lugares são pela ordem de chegada.'
+      ]
+    },
+    cereais: {
+      nome: 'A Caixa Encolhe', icone: '🥣',
+      base: { nome: 'Desafio da Caixa de Cereais', ancora: 'cereal-box-challenge' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 caixa de cereais vazia', 'Tesoura'],
+      regras: [
+        'A caixa fica de pé no chão. À vez, cada jogador apanha-a com a boca.',
+        'Só os pés podem tocar no chão: nem mãos, nem joelhos.',
+        'Depois de cada volta, corta-se um bocado ao cimo da caixa.',
+        'Quem falhar ou cair sai. Ganha o último, o campeão da flexibilidade.'
+      ]
+    },
+    parmeias: {
+      nome: 'Caça ao Par', icone: '🧺',
+      base: { nome: 'Par de Meias', ancora: 'sock-match' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['Um cesto com muitas meias desemparelhadas (uns 8 pares por jogador)'],
+      regras: [
+        'Despejem as meias todas num monte, no meio do chão.',
+        'Ao sinal, cada jogador procura meias iguais e junta-as em pares.',
+        'Só contam os pares certos. Um par trocado tira um ponto.',
+        'Ganha quem tiver mais pares ao fim de 1 minuto.'
+      ]
+    },
+    livro: {
+      nome: 'Livro na Cabeça', icone: '📚',
+      base: { nome: 'Livro na Cabeça', ancora: 'book-on-head' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 livro de capa dura por jogador', 'Fita-cola para marcar a partida e a volta'],
+      regras: [
+        'Cada jogador equilibra um livro em cima da cabeça, sem lhe tocar.',
+        'Ao sinal, vão até à marca do outro lado, dêem a volta e regressem.',
+        'Se o livro cair, voltam à partida.',
+        'Os lugares são pela ordem de chegada.'
+      ]
+    },
+    limbo: {
+      nome: 'Limbo Interdimensional', icone: '🌴',
+      base: { nome: 'Limbo', ancora: 'limbo' },
+      jogadores: 'qualquer', tempo: 180, musica: 'danca',
+      material: ['1 cabo de vassoura (ou uma corda)', 'Duas pessoas para o segurar'],
+      regras: [
+        'Duas pessoas seguram o pau à altura do peito. O cronómetro só serve para pôr a música a tocar.',
+        'Um de cada vez, os jogadores passam por baixo, inclinados para trás e de cara para cima.',
+        'Só os pés tocam no chão. Quem tocar no pau ou cair sai.',
+        'Depois de cada volta, o pau desce um palmo. Ganha o último a passar.'
+      ]
+    },
+    estatuas: {
+      nome: 'Estátuas do Multiverso', icone: '🗽',
+      base: { nome: 'Estátuas', ancora: 'musical-statues' },
+      jogadores: 'qualquer', tempo: 180, musica: 'danca', silencio: true,
+      material: ['Nada: a música é a do jogo'],
+      regras: [
+        'Enquanto a música toca, todos dançam. O Guardião do Portal pára-a quando quiser (tecla T ou o botão do cronómetro).',
+        'Quando a música pára, ficam todos imóveis como estátuas.',
+        'Quem se mexer, oscilar ou rir sai. O público pode fazer caretas, mas não pode tocar.',
+        'Ganha a última estátua.'
+      ]
+    },
+    cadeiras: {
+      nome: 'Dança das Cadeiras', icone: '🪑',
+      base: { nome: 'Dança das Cadeiras', ancora: 'musical-chairs' },
+      jogadores: 'qualquer', tempo: 180, musica: 'danca', silencio: true,
+      material: ['Cadeiras: uma a menos do que os jogadores'],
+      regras: [
+        'Cadeiras em roda, viradas para fora: uma a menos do que os jogadores.',
+        'Enquanto a música toca, todos andam à volta. O Guardião do Portal pára-a quando quiser (tecla T ou o botão do cronómetro).',
+        'Quando a música pára, cada um senta-se numa cadeira livre. Quem ficar de pé sai, e tira-se uma cadeira.',
+        'Ganha quem se sentar na última cadeira.'
+      ]
+    },
+    reimanda: {
+      nome: 'O Rei Manda', icone: '👑',
+      base: { nome: 'O Rei Manda', ancora: 'simon-says' },
+      jogadores: 'crianca', tempo: 0,
+      material: ['Nada'],
+      regras: [
+        'O Guardião do Portal é o rei e dá ordens: «O rei manda tocar no nariz», «O rei manda saltar ao pé-coxinho».',
+        'Só se obedece às ordens que começam por «O rei manda».',
+        'Quem obedecer a uma ordem sem «O rei manda», ou fizer outra coisa, sai.',
+        'As ordens vão ficando mais rápidas. Ganha o último em jogo.'
+      ]
+    },
+    batata: {
+      nome: 'Batata Quente', icone: '🥔',
+      base: { nome: 'Batata Quente', ancora: 'hot-potato' },
+      jogadores: 'qualquer', tempo: 180, musica: 'danca', silencio: true,
+      material: ['1 batata (ou uma bola pequena)'],
+      regras: [
+        'Os jogadores ficam em roda. Enquanto a música toca, a batata passa de mão em mão, como se queimasse.',
+        'O Guardião do Portal pára a música quando quiser (tecla T ou o botão do cronómetro), sem olhar para a roda.',
+        'Quem tiver a batata na mão quando a música pára sai.',
+        'Ganha o último em jogo.'
+      ]
+    },
+    ninja: {
+      nome: 'Ninja', icone: '🥷',
+      base: { nome: 'Ninja', ancora: 'ninja' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['Nada'],
+      regras: [
+        'Todos em roda. Vénia, grito de «Ninja!» e cada um salta para uma pose de ninja.',
+        'À vez, cada jogador faz um só gesto rápido para tocar na mão de outro, que se pode desviar também com um só gesto. Depois ficam parados.',
+        'Mão tocada vai para trás das costas. Quem perder as duas mãos sai.',
+        'Ganha o último ninja. Os toques são toques, nunca palmadas.'
+      ]
+    },
+    ppt: {
+      nome: 'Pedra, Papel, Multiverso', icone: '✊',
+      base: { nome: 'Torneio de Pedra, Papel, Tesoura', ancora: 'rock-paper-scissors-tournament' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['Nada'],
+      regras: [
+        'Mini-torneio de pedra, papel, tesoura: a eliminar, dois a dois, à melhor de três.',
+        'Quem perde não vai para casa: passa a ser claque de quem o venceu e grita o nome dele.',
+        'O vencedor procura outro vencedor e volta a jogar, com a claque atrás.',
+        'Na final, cada jogador tem meia sala a apoiá-lo. Os outros lugares são pela ordem de saída.'
+      ]
+    },
+    maoscruzadas: {
+      nome: 'Mãos Cruzadas', icone: '🙌',
+      base: { nome: 'Mãos Cruzadas na Mesa', ancora: 'crossed-hands-on-the-table' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 mesa à volta da qual todos cheguem'],
+      regras: [
+        'Todos à volta da mesa, de mãos espalmadas e braços cruzados com os dos vizinhos, para as mãos ficarem intercaladas.',
+        'Um jogador bate uma vez na mesa. A seguir bate a mão ao lado, e assim sucessivamente.',
+        'Duas batidas seguidas invertem o sentido.',
+        'Quem bater fora de vez, ou hesitar, tira essa mão do jogo. Ganha o último com uma mão na mesa.'
+      ]
+    },
+    cem: {
+      nome: 'Corrida até 50', icone: '🎲',
+      base: { nome: 'Corrida até 100', ancora: 'race-to-100' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 folha de papel por jogador', '1 caneta (só uma, para todos)', '2 dados'],
+      regras: [
+        'Todos à mesa, cada um com a sua folha. A caneta fica no meio.',
+        'À vez e o mais depressa possível, lançam-se os dois dados. Quem tirar um par agarra na caneta e escreve 1, 2, 3…',
+        'Os outros continuam a lançar. Quando sair outro par, a caneta muda de mãos, mesmo a meio de um número.',
+        'Quem volta a ter a caneta continua onde ficou. Ganha o primeiro a chegar a 50.'
+      ]
+    },
+    colheres: {
+      nome: 'Colheres', icone: '🃏',
+      base: { nome: 'Colheres', ancora: 'spoons' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 baralho de cartas', 'Colheres: uma a menos do que os jogadores'],
+      regras: [
+        'Colheres no meio da mesa e 4 cartas para cada jogador.',
+        'Quem dá tira uma carta do baralho e passa uma ao jogador da esquerda. Todos fazem o mesmo, sem parar, sempre com 4 cartas na mão.',
+        'Quem juntar quatro cartas iguais tira uma colher. Assim que alguém repara, todos tiram.',
+        'Quem ficar sem colher sai, e tira-se uma colher. Ganha o último.'
+      ]
+    },
+    mala: {
+      nome: 'Mala para o Multiverso', icone: '🧳',
+      base: { nome: 'Vou de Viagem e Levo na Mala', ancora: 'suitcase-packing' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['Nada'],
+      regras: [
+        'O primeiro jogador diz «Vou viajar pelo multiverso e levo na mala…» e junta um objeto.',
+        'O seguinte repete a frase com todos os objetos anteriores, pela ordem, e junta mais um.',
+        'Quem se esquecer de um objeto ou trocar a ordem sai.',
+        'Ganha o último em jogo.'
+      ]
+    },
+    quemsou: {
+      nome: 'Quem Sou Eu?', icone: '🤔',
+      base: { nome: 'Quem Sou Eu?', ancora: 'who-am-i' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['Post-its e uma caneta'],
+      regras: [
+        'O Guardião do Portal escreve uma personagem conhecida em cada post-it e cola-o na testa de cada jogador, sem ele ver.',
+        'À vez, cada jogador faz uma pergunta de sim ou não: «Sou mulher?», «Sou um desenho animado?»',
+        'Se a resposta for sim, pergunta outra vez. Se for não, passa a vez.',
+        'Os lugares são pela ordem em que adivinharem quem são.'
+      ]
+    },
+    musica: {
+      nome: 'Adivinha a Música', icone: '🎵',
+      base: { nome: 'Adivinha a Música', ancora: 'name-that-tune' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['Um telemóvel com música e uma coluna'],
+      regras: [
+        'O Guardião do Portal põe a tocar 5 segundos de uma música conhecida.',
+        'O primeiro jogador a dizer o título ou o artista ganha 1 ponto. Quem responder mal fica calado até à música seguinte.',
+        'Tocam-se 10 músicas, de todas as idades.',
+        'Ganha quem tiver mais pontos. Em caso de empate, mais uma música.'
       ]
     }
   },
@@ -354,8 +810,8 @@ window.MULTIVERSO = {
 
   /* Regras mostradas antes de começar */
   regras: [
-    { titulo: 'Perguntas', texto: 'São sobre uma família de cada vez. As outras três respondem ao mesmo tempo e a família visada conta a verdade. Cada família que acerta ganha 100 pontos. Se ninguém acertar, ganha a família da pergunta.' },
-    { titulo: 'Duelos', texto: 'Em cada duelo, cada família escolhe um jogador. Pode repetir, mas primeiro joga quem ainda não jogou. O 1.º lugar vale 300 pontos, o 2.º vale 200 e o 3.º vale 100.' },
+    { titulo: 'Perguntas', texto: 'São sobre uma família de cada vez. As outras respondem ao mesmo tempo e a família visada conta a verdade. Cada família que acerta ganha 100 pontos. Se ninguém acertar, ganha a família da pergunta.' },
+    { titulo: 'Duelos', texto: 'Em cada duelo, cada família escolhe um jogador. Pode repetir, mas primeiro joga quem ainda não jogou. {pontos}' },   // {pontos} é trocado pelos pontos de cada lugar
     { titulo: 'Anomalias', texto: 'De vez em quando abre-se um portal e sai uma carta de caos. Pode roubar pontos, dobrar duelos ou trocar jogadores.' },
     { titulo: 'O Guardião do Portal', texto: 'Quem tem o computador manda. Pode dar e tirar pontos quando quiser, e aceita subornos.' }
   ]
