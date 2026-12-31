@@ -11,6 +11,7 @@
   const CHAVE = 'multiverso-da-loucura:v2';
   const ord = i => `${i + 1}.º`;
   const TECLAS_CHOQUE = ['q', 'c', 'm', 'p', 'z', 't', 'l', 'a', 'u', 'x'];
+  const LOBBY = ['titulo', 'config'];   // os diapositivos fora do jogo: ir para lá a meio deixa o jogo em pausa
   const NUM_F = ['zero', 'uma', 'duas', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'];
   const NUM_M = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'];
   const MIN_EQ = (D.equipas && D.equipas.min) || 2, MAX_EQ = (D.equipas && D.equipas.max) || 10;
@@ -153,7 +154,7 @@
 
   /* ================= Estado ================= */
   let E;
-  let placarSujo = true, janelaAberta = null, sorteando = false, anomaliaNova = null;
+  let placarSujo = true, janelaAberta = null, sorteando = false, anomaliaNova = null, retomando = false;
   let cfgVista = 'familias';   // separador aberto na configuração: 'familias', 'ordem' ou 'material'
   const limpezas = [];   // coisas a desligar quando se muda de diapositivo
 
@@ -166,6 +167,7 @@
       idx: 0, passo: 0, onde: 'titulo', plano: planoNovo(familias),
       pontos: Object.fromEntries(familias.map(f => [f.id, 0])),
       historico: [], perguntas: {}, duelos: {}, anomalias: {}, dobro: false, jogou: {}, voltar: null,
+      pausa: null,       // onde o jogo ficou quando se voltou ao ecrã inicial ou à configuração: { id, idx, passo, voltar }
       material: {}   // o material que já está pronto (os vistos da configuração)
     };
   }
@@ -211,9 +213,12 @@
         if (c && c.avatar === 'malagueta' && !E.familias.some(x => x.avatar === 'ramboia')) c.avatar = 'ramboia';
         E.avOmissao = 1;
       }
+      const p = E.pausa;
+      E.pausa = p && typeof p.id === 'string' ? { id: p.id, idx: +p.idx || 0, passo: +p.passo || 0, voltar: typeof p.voltar === 'string' ? p.voltar : null } : null;
     }
     E.plano = arranjarPlano(E.plano);
     construirRoteiro();
+    if (E.pausa && !LOBBY.includes(ROTEIRO[E.idx].tipo)) E.pausa = null;
   }
 
   const atual = () => ROTEIRO[E.idx];
@@ -924,6 +929,22 @@
   const RENDER = {
     titulo() {
       const [a, b] = anos(), n = E.familias.length;
+      if (E.pausa) {   // voltou-se aqui a meio do jogo: fica em pausa, com os pontos à vista
+        const onde = ROTEIRO.find(s => s.id === E.pausa.id);
+        const sitio = onde ? `${rotulo(onde)}${onde.tipo === 'duelo' ? ` · ${D.duelos[onde.duelo].nome}` : ''}` : '';
+        return `
+        <div class="hero">
+          <p class="sobre em-pausa">Jogo em pausa</p>
+          <h1 class="logo"><span class="logo-1 racha" data-t="Multiverso">Multiverso</span><span class="logo-2">da Loucura</span></h1>
+          <p class="hero-sub">${sitio ? `Ficou em: ${esc(sitio)}` : 'O jogo espera por vocês.'}</p>
+          <div class="hero-fams ${n > 4 ? 'muitas' : ''}">${fams().map(f => `<div class="hero-fam" style="--cor:${f.cor}">${av(f)}<b>${esc(f.nome)}</b><span>${E.pontos[f.id] || 0} pontos</span></div>`).join('')}</div>
+          <div class="acoes">
+            <button class="btn grande" data-acao="continuar">Continuar</button>
+            <button class="btn sec" data-acao="novo-jogo">Recomeçar</button>
+          </div>
+          <p class="dica">«Continuar» volta ao sítio onde o jogo ficou, com os pontos todos · «Recomeçar» põe os pontos a zero e começa do início</p>
+        </div>`;
+      }
       return `
         <div class="hero">
           <p class="sobre">Passagem de Ano ${a} → ${b}</p>
@@ -962,7 +983,7 @@
             <p class="dica">${dica}</p>
           </header>
           ${v === 'ordem' ? planoHTML() : v === 'material' ? materialHTML(mat) : familiasCfgHTML()}
-          <div class="acoes">${botoes}<button class="btn" data-acao="avancar">Tudo pronto</button></div>
+          <div class="acoes">${botoes}<button class="btn" data-acao="avancar">${E.pausa ? 'Voltar ao jogo' : 'Tudo pronto'}</button></div>
         </div>`;
     },
 
@@ -1177,8 +1198,8 @@
   function rotulo(s) {
     const base = s.ronda !== undefined ? `Ronda ${s.num} · ${tituloRonda(s.ronda)}` : '';
     switch (s.tipo) {
-      case 'titulo': return 'Passagem de Ano';
-      case 'config': return 'Configuração';
+      case 'titulo': return E.pausa ? 'Jogo em pausa' : 'Passagem de Ano';
+      case 'config': return E.pausa ? 'Configuração · jogo em pausa' : 'Configuração';
       case 'familias': return nomeUniversos();
       case 'regras': return 'Regras';
       case 'ronda': return base;
@@ -1204,7 +1225,7 @@
   function desenharTopo() {
     const s = atual(), n = s.extra ? '' : `${E.idx + 1} / ${IDX_FIM + 1}`;
     $('#topo').innerHTML = `
-      <div class="marca"><b>Multiverso</b><i>da Loucura</i></div>
+      <button class="marca" data-acao="inicio" title="${s.tipo === 'titulo' ? 'Multiverso da Loucura' : LOBBY.includes(s.tipo) ? 'Voltar ao ecrã inicial' : 'Voltar ao ecrã inicial: o jogo fica em pausa'}" aria-label="Multiverso da Loucura: voltar ao ecrã inicial"><b>Multiverso</b><i>da Loucura</i></button>
       <div class="migalha">${esc(rotulo(s))}<small>${n}</small></div>
       <nav class="controlos" aria-label="Controlos do jogo">
         <button data-acao="mapa" title="Mapa do jogo (M)">Mapa</button>
@@ -1261,7 +1282,7 @@
       case 'duelo': {
         const d = D.duelos[s.duelo];
         Relogio.montar(d.tempo || 0);
-        if (recDuelo(s).atribuido) Som.musica('lobby'); else { Fx.limpar(); introDuelo(s); }
+        if (recDuelo(s).atribuido) Som.musica('lobby'); else if (retomando) Som.musica('terror'); else { Fx.limpar(); introDuelo(s); }
         break;
       }
       case 'classificacao': Som.musica('lobby'); Som.rufar(0.9); limpezas.push(adiar(() => Som.crash(), 950)); break;
@@ -1304,8 +1325,28 @@
 
   function ir(idx, passo = 0, dir = 1) {
     if (idx < 0 || idx >= ROTEIRO.length) return;
+    // Sair do jogo para o ecrã inicial ou para a configuração deixa-o em pausa: guarda-se o sítio, para depois continuar.
+    const de = atual(), para = ROTEIRO[idx];
+    if (!LOBBY.includes(para.tipo)) E.pausa = null;
+    else if (de && !LOBBY.includes(de.tipo)) E.pausa = { id: de.id, idx: E.idx, passo: E.passo, voltar: de.extra && ROTEIRO[E.voltar] ? ROTEIRO[E.voltar].id : null };
     E.idx = idx; E.passo = passo; E.onde = ROTEIRO[idx].id; guardar();
     mostrar(dir);
+  }
+
+  /* Retoma o jogo no sítio onde ficou em pausa. Devolve false se não estava em pausa. */
+  function retomar() {
+    const p = E.pausa;
+    if (!p) return false;
+    let i = ROTEIRO.findIndex(s => s.id === p.id), passo = p.passo || 0;
+    if (i < 0) {   // o diapositivo saiu do jogo entretanto (mexeu-se na ordem): segue do mesmo ponto da fila
+      i = Math.max(2, Math.min(p.idx || 2, IDX_FIM)); passo = 0;
+      avisar('O diapositivo onde o jogo ficou já não existe. O jogo segue daqui.');
+    }
+    const s = ROTEIRO[i], v = p.voltar ? ROTEIRO.findIndex(x => x.id === p.voltar) : -1;
+    if (s.extra) E.voltar = v >= 0 ? v : null;   // um duelo do catálogo sabe para onde voltar quando acabar
+    retomando = true;
+    try { ir(i, Math.min(passo, s.passos || 0), 1); } finally { retomando = false; }
+    return true;
   }
 
   function passoMudou() {
@@ -1325,6 +1366,7 @@
     if (janelaAberta) return;
     if (intro.el) { fimIntro(); return; }
     const s = atual();
+    if (E.pausa && LOBBY.includes(s.tipo)) { retomar(); return; }   // em pausa, avançar é continuar
     if (E.passo < (s.passos || 0)) { E.passo++; passoMudou(); return; }
     if (s.extra) { const v = E.voltar ?? IDX_FIM; E.voltar = null; ir(v, ROTEIRO[v].passos || 0); return; }
     if (E.idx < IDX_FIM) ir(E.idx + 1);
@@ -1490,7 +1532,8 @@
       ['Z', 'Anular a última pontuação'], ['T', 'Começar ou parar o cronómetro'], ['J', 'Escolher os jogadores de um duelo'], ['R', 'Sortear os jogadores que faltam'], ['M', 'Mapa do jogo: saltar rondas, ir à final ou acabar mais cedo'],
       ['C', 'Classificação'], ['F', 'Ecrã inteiro'], ['N', 'Ligar ou desligar a música'], ['S', 'Ligar ou desligar todo o som'], ['Esc', 'Fechar janelas']
     ];
-    janela(`<h1>Teclas do Guardião do Portal</h1><dl class="teclas">${l.map(([k, v]) => `<dt>${k.split(' ').map(x => /^[·+]$/.test(x) ? x : `<kbd>${esc(x)}</kbd>`).join(' ')}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`, 'ajuda');
+    janela(`<h1>Teclas do Guardião do Portal</h1><dl class="teclas">${l.map(([k, v]) => `<dt>${k.split(' ').map(x => /^[·+]$/.test(x) ? x : `<kbd>${esc(x)}</kbd>`).join(' ')}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      <p class="janela-txt ajuda-nota">Carregar no logótipo, no canto de cima à esquerda, leva ao ecrã inicial e deixa o jogo em pausa: dali dá para continuar ou recomeçar.</p>`, 'ajuda');
   }
 
   function abrirClassificacao() { janela(`<h1>Classificação</h1><div class="classi">${barrasHTML()}</div>`, 'larga'); Som.rufar(0.6); }
@@ -1622,10 +1665,12 @@
     'saltar-intro': () => fimIntro(),
     mapa: abrirMapa, ajuda: abrirAjuda, classificacao: abrirClassificacao,
     'fechar-janela': fecharJanela,
-    ir(el) { const i = +el.dataset.idx, s = ROTEIRO[i]; fecharJanela(); if (s.extra && !atual().extra) E.voltar = E.idx; ir(i, 0, i < E.idx ? -1 : 1); },
+    ir(el) { const i = +el.dataset.idx, s = ROTEIRO[i]; fecharJanela(); if (s.extra && !atual().extra) { const k = E.pausa ? ROTEIRO.findIndex(x => x.id === E.pausa.id) : -1; E.voltar = k >= 0 && !ROTEIRO[k].extra ? k : E.idx; } ir(i, 0, i < E.idx ? -1 : 1); },
     'saltar-ronda'() { const i = ROTEIRO.findIndex((s, k) => k > E.idx && s.tipo === 'ronda'); if (i >= 0) { fecharJanela(); ir(i); } },
     'ir-final'() { const i = ROTEIRO.findIndex(s => s.tipo === 'final'); if (i >= 0) { fecharJanela(); ir(i); } },
     'ir-podio'() { fecharJanela(); ir(ROTEIRO.findIndex(s => s.tipo === 'podio')); },
+    inicio() { if (atual().tipo === 'titulo') return; fecharJanela(); ir(0, 0, -1); },
+    continuar() { if (!retomar()) avancar(); },
     'ir-config'() { fecharJanela(); if (atual().tipo !== 'config') ir(ROTEIRO.findIndex(s => s.tipo === 'config'), 0, -1); },
     musica() { Som.alternarMusica(); desenharTopo(); },
     som() { Som.alternarMudo(); desenharTopo(); },
