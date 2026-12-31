@@ -426,6 +426,20 @@ button.mat-cab:hover b, button.mat-cab:focus-visible b { color: var(--ouro); tex
 .duelo-regras ol { margin: 0; padding: 0; list-style: none; counter-reset: passo; display: grid; gap: 14px; }
 .duelo-regras li { counter-increment: passo; position: relative; padding-left: 62px; font-size: 30px; line-height: 1.27; }
 .duelo-regras li::before { content: counter(passo); position: absolute; left: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--rubro); font-family: var(--f-titulo); font-size: 26px; }
+.duelo-regras .twist, .twist-dica { margin-top: 16px; padding: 11px 18px 12px; border-radius: 14px; border: 2px dashed var(--ouro); background: rgba(255, 201, 74, .1); font-size: 25px; line-height: 1.3; color: var(--tinta); }
+.duelo-regras .twist b, .twist-dica b { display: inline-block; margin-right: 12px; padding: 3px 13px 1px; border-radius: 999px; background: var(--ouro); color: #1b1026; font-family: var(--f-corpo); font-weight: 800; font-size: .82em; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.twist-dica { margin-top: 0; font-size: 22px; }
+.x-twist { display: inline-block; margin-left: 10px; padding: 3px 9px 2px; border-radius: 999px; background: var(--ouro); color: #1b1026; font: 800 .56em/1.2 var(--f-corpo); letter-spacing: 0; vertical-align: .2em; }
+.twist-lista { display: grid; gap: 10px; }
+.escolha.muitas .twist-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.escolha.muitas .twist-lista .escolha-jog { flex: 1 1 auto; padding: 5px 10px; gap: 6px; }
+.escolha.muitas .twist-lista .escolha-jog b { font-size: 19px; }
+.escolha.muitas .twist-lista .escolha-jog small { font-size: 12px; }
+.janela-caixa.jogadores:has(.escolha.muitas .escolha-twist) { gap: 12px; padding-top: 26px; padding-bottom: 24px; }   /* dez equipas com twist cabem sem rolar */
+.escolha-twist { margin-top: 4px; padding-top: 10px; border-top: 2px dashed color-mix(in srgb, var(--ouro) 55%, transparent); font-size: 17px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ouro); }
+.escolha-jog.twist { border-style: dashed; }
+.escolha-jog.twist.on { border-style: solid; }
+.escolha.muitas .escolha-twist { margin-top: 0; padding-top: 6px; font-size: 13px; }
 .duelo-material ul { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; font-size: 26px; line-height: 1.28; }
 .duelo-material .nota { margin-top: 16px; padding: 12px 16px; border-radius: 14px; border-left: 6px solid var(--ouro); background: rgba(255, 201, 74, .1); font-size: 21px; line-height: 1.32; }
 .duelo-material .base { margin-top: 16px; font-size: 20px; color: var(--tinta-2); }
