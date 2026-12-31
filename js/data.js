@@ -262,10 +262,6 @@ window.MULTIVERSO = {
       ]
     },
     /*
-     * Desafio de Poseidon: só adultos. O texto abaixo é genérico.
-     * Escreve aqui as regras e o material verdadeiros do desafio.
-     */
-    /*
      * Pokerface: aqui não há ordem de chegada. Ganham pontos as famílias que adivinharem quem apanhou o molho estranho.
      * pontuacao: 'palpites' faz o jogo pedir quantos palpites cada família acertou (um por cada uma das outras famílias).
      * Acertar em todos vale `pontosMax` pontos; acertar em parte vale a parte que lhe cabe (com 4 famílias, 100 por palpite).
@@ -284,16 +280,17 @@ window.MULTIVERSO = {
       ],
       nota: 'Nada de picante: o molho é só esquisito, nunca mau. Só come quem quiser, e os pais dizem antes se há alergias.'
     },
+    /* Desafio de Poseidon: só adultos. Ganha quem aguentar mais tempo com uma batata de Poseidon na boca. */
     poseidon: {
       nome: 'Desafio de Poseidon, Deus dos Mares', icone: '🔱',
       base: null,
       jogadores: 'adulto', tempo: 0,
-      material: ['O que Poseidon exigir (pergunta a quem trouxe o desafio)'],
+      material: ['1 batata de Poseidon por jogador'],
       regras: [
         'Cada família envia um adulto à presença de Poseidon, deus dos mares.',
-        'O Guardião do Portal explica o desafio e dá o sinal de partida.',
-        'Ganha quem cumprir o desafio primeiro, ou quem aguentar mais tempo.',
-        'Os outros lugares são pela ordem de chegada.'
+        'Ao sinal do Guardião do Portal, todos põem uma batata de Poseidon na boca ao mesmo tempo.',
+        'Quem deixar de a ter na boca (cuspiu, engoliu ou desistiu) está fora.',
+        'Ganha quem aguentar mais tempo. Os outros lugares são pela ordem contrária à de saída: o primeiro a ceder fica em último.'
       ],
       nota: 'Só adultos, e só quem quiser.'
     },
