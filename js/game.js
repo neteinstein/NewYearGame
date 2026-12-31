@@ -24,28 +24,58 @@
   const ROTEIRO = [];
   let IDX_FIM = 0, DUELOS_PRINCIPAIS = [];
 
-  /* O plano por omissão: o que está em js/data.js, pela ordem em que lá está */
+  const baralhar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const chaveP = q => `${q.r}.${q.n}`;
+
+  /*
+   * Espalha as perguntas pelas rondas, para não saírem todas seguidas sobre a mesma família:
+   * as perguntas de cada família vão uma para cada ronda e, dentro da ronda, saem por ordem aleatória,
+   * sem duas seguidas sobre a mesma família (sempre que dá). `fora` são as que estavam desligadas.
+   */
+  function espalharPerguntas(rondas, fora = new Set()) {
+    const n = rondas.length;
+    rondas.forEach(pr => { pr.perguntas = []; });
+    if (!n) return;
+    baralhar(D.rondas.map((_, r) => r)).forEach(r => {
+      const salto = Math.floor(Math.random() * n);
+      baralhar(D.rondas[r].perguntas.map((_, q) => q)).forEach((q, k) => rondas[(salto + k) % n].perguntas.push({ r, n: q, on: !fora.has(`${r}.${q}`) }));
+    });
+    rondas.forEach(pr => {
+      for (let t = 0; t < 40; t++) { baralhar(pr.perguntas); if (!pr.perguntas.some((q, k) => k && q.r === pr.perguntas[k - 1].r)) break; }
+    });
+  }
+
+  /* O plano por omissão: rondas e duelos pela ordem do js/data.js, perguntas baralhadas entre as famílias */
   function planoNovo() {
-    return {
-      rondas: D.rondas.map((r, i) => ({ r: i, on: true, anomalia: true, perguntas: r.perguntas.map((q, n) => ({ n, on: true })), duelos: [...r.duelos] })),
-      finais: [...(D.duelos_finais || (D.duelo_final ? [D.duelo_final] : []))]
-    };
+    const rondas = D.rondas.map((r, i) => ({ r: i, on: true, anomalia: true, perguntas: [], duelos: [...r.duelos] }));
+    espalharPerguntas(rondas);
+    return { v: 2, rondas, finais: [...(D.duelos_finais || (D.duelo_final ? [D.duelo_final] : []))] };
   }
   /* Aproveita o que der de um plano guardado e completa o resto (por exemplo, se o js/data.js mudou entretanto) */
   function arranjarPlano(p) {
     const base = planoNovo();
     if (!p || !Array.isArray(p.rondas)) return base;
     const usados = new Set(), duelos = l => (Array.isArray(l) ? l : []).filter(d => D.duelos[d] && !usados.has(d) && usados.add(d));
-    const rondas = [];
+    const antigo = p.v !== 2;   // plano de quando as perguntas de cada família saíam todas seguidas: fica tudo, menos essa ordem
+    const rondas = [], vistas = new Set(), fora = new Set();
     for (const pr of p.rondas) {
       if (!pr || !D.rondas[pr.r] || rondas.some(x => x.r === pr.r)) continue;
-      const total = D.rondas[pr.r].perguntas.length, vistas = new Set(), perguntas = [];
-      for (const q of Array.isArray(pr.perguntas) ? pr.perguntas : []) if (q && q.n >= 0 && q.n < total && !vistas.has(q.n)) { vistas.add(q.n); perguntas.push({ n: q.n, on: q.on !== false }); }
-      for (let n = 0; n < total; n++) if (!vistas.has(n)) perguntas.push({ n, on: true });
+      const perguntas = [];
+      for (const q0 of Array.isArray(pr.perguntas) ? pr.perguntas : []) {
+        const q = antigo ? { ...q0, r: pr.r } : q0;
+        if (!q || !D.rondas[q.r] || !(q.n >= 0 && q.n < D.rondas[q.r].perguntas.length) || vistas.has(chaveP(q))) continue;
+        vistas.add(chaveP(q));
+        if (q.on === false) fora.add(chaveP(q));
+        perguntas.push({ r: q.r, n: q.n, on: q.on !== false });
+      }
       rondas.push({ r: pr.r, on: pr.on !== false, anomalia: pr.anomalia !== false, perguntas, duelos: duelos(pr.duelos) });
     }
-    for (const b of base.rondas) if (!rondas.some(x => x.r === b.r)) rondas.push({ ...b, duelos: duelos(b.duelos) });
-    return { rondas, finais: duelos(p.finais) };
+    for (const b of base.rondas) if (!rondas.some(x => x.r === b.r)) rondas.push({ ...b, perguntas: [], duelos: duelos(b.duelos) });
+    if (antigo) espalharPerguntas(rondas, fora);
+    else D.rondas.forEach((r, i) => r.perguntas.forEach((_, n) => {   // perguntas novas no js/data.js: vão para a ronda que tiver menos
+      if (!vistas.has(`${i}.${n}`)) rondas.reduce((a, b) => (b.perguntas.length < a.perguntas.length ? b : a)).perguntas.push({ r: i, n, on: true });
+    }));
+    return { v: 2, rondas, finais: duelos(p.finais) };
   }
   const rondasAtivas = () => E.plano.rondas.filter(pr => pr.on !== false);
   /* Os duelos que não estão em nenhuma ronda nem na final ficam de reserva (aparecem no Mapa) */
@@ -67,7 +97,8 @@
     ativas.forEach((pr, k) => {
       const i = pr.r, num = k + 1, qs = pr.perguntas.filter(q => q.on);
       p({ id: `r${i}`, tipo: 'ronda', ronda: i, num, total: ativas.length, perguntas: qs.length, anomalia: pr.anomalia, duelos: pr.duelos.length });
-      qs.forEach((q, j) => p({ id: `r${i}p${q.n}`, tipo: 'pergunta', ronda: i, num, n: q.n, ordem: j + 1, de: qs.length }));
+      // `ronda` é a ronda em que a pergunta se joga; `fr` é a ronda (a família) de onde ela vem
+      qs.forEach((q, j) => p({ id: `r${q.r}p${q.n}`, tipo: 'pergunta', ronda: i, fr: q.r, num, n: q.n, ordem: j + 1, de: qs.length }));
       if (pr.anomalia) p({ id: `r${i}a`, tipo: 'anomalia', ronda: i, num });
       pr.duelos.forEach(d => p({ id: `d-${d}`, tipo: 'duelo', ronda: i, num, duelo: d }));
       p({ id: `r${i}c`, tipo: 'classificacao', ronda: i, num });
@@ -91,7 +122,7 @@
   /* ================= Estado ================= */
   let E;
   let placarSujo = true, janelaAberta = null, sorteando = false, anomaliaNova = null;
-  let cfgVista = 'familias';   // separador aberto na configuração: 'familias' ou 'ordem'
+  let cfgVista = 'familias';   // separador aberto na configuração: 'familias', 'ordem' ou 'material'
   const limpezas = [];   // coisas a desligar quando se muda de diapositivo
 
   function estadoNovo() {
@@ -100,7 +131,8 @@
       familias: D.familias.map(f => ({ id: f.id, nome: f.nome, tema: f.tema, avatar: f.avatar, adultos: [...f.adultos], criancas: [...f.criancas] })),
       idx: 0, passo: 0, onde: 'titulo', plano: planoNovo(),
       pontos: Object.fromEntries(D.familias.map(f => [f.id, 0])),
-      historico: [], perguntas: {}, duelos: {}, anomalias: {}, dobro: false, jogou: {}, voltar: null
+      historico: [], perguntas: {}, duelos: {}, anomalias: {}, dobro: false, jogou: {}, voltar: null,
+      material: {}   // o material que já está pronto (os vistos da configuração)
     };
   }
   function guardar() { try { localStorage.setItem(CHAVE, JSON.stringify(E)); } catch (e) { /* sem armazenamento: o jogo continua */ } }
@@ -207,7 +239,7 @@
     if (!s || s.tipo !== 'pergunta') return null;
     const rec = E.perguntas[s.id];
     if (rec && rec.atribuido && !(rec.acertaram || []).length) return null;
-    return D.rondas[s.ronda].familia;
+    return D.rondas[s.fr].familia;
   }
   function ajustarPlacar() {
     const fora = familiaFora(atual());
@@ -307,9 +339,10 @@
   function opcoes(f, tipo) {
     if (Array.isArray(tipo)) return tipo;
     const A = nomesCurtos(f.adultos), C = nomesCurtos(f.criancas);
-    if (tipo === 'adultos' && A.length >= 2) return A.length === 2 ? [...A, 'Os dois'] : [...A, 'Todos'];
-    if (tipo === 'filhos' && C.length >= 2) return C.length === 2 ? [...C, 'Os dois'] : C.length === 3 ? [...C, 'Dois deles', 'Os três'] : [...C, 'Vários'];
-    return nomesCurtos([...f.adultos, ...f.criancas]);
+    // a resposta certa também pode ser ninguém, por isso há sempre essa saída
+    if (tipo === 'adultos' && A.length >= 2) return A.length === 2 ? [...A, 'Os dois', 'Nenhum dos dois'] : [...A, 'Todos', 'Nenhum'];
+    if (tipo === 'filhos' && C.length >= 2) return C.length === 2 ? [...C, 'Os dois', 'Nenhum dos dois'] : C.length === 3 ? [...C, 'Dois deles', 'Os três', 'Nenhum'] : [...C, 'Vários', 'Nenhum'];
+    return [...nomesCurtos([...f.adultos, ...f.criancas]), 'Ninguém'];
   }
   function textoPergunta(f, q) {
     const A = f.adultos.map(curto);
@@ -325,6 +358,7 @@
   const vezes = (fid, nome) => (E.jogou[fid] && E.jogou[fid][nome]) || 0;
 
   /* Em cada duelo, cada família tem um jogador. Quem pode ser depende do duelo (os «só adultos» não deixam escolher crianças). */
+  const ICO_TROCA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.2M4 13a8 8 0 0 0 14.3 4.2M5 3v4h4M19 21v-4h-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const QUEM = { adulto: 'Só adultos · 1 por família', crianca: '1 criança por família', qualquer: '1 jogador por família' };
   const QUEM_PODE = { adulto: 'Só adultos.', crianca: 'Joga uma criança de cada família.', qualquer: 'Podem jogar adultos e crianças.' };
   function elegiveis(f, tipo) {
@@ -340,26 +374,36 @@
     else delete rec.jogadores[fid];
   }
   /* Sorteia dando prioridade a quem jogou menos vezes */
-  function escolhaJusta(f, tipo) {
-    const lista = elegiveis(f, tipo);
+  function escolhaJusta(f, tipo, menos) {
+    let lista = elegiveis(f, tipo);
+    if (menos && lista.length > 1) lista = lista.filter(n => n !== menos);   // ao trocar um jogador, sai outra pessoa
     if (!lista.length) return null;
     const min = Math.min(...lista.map(n => vezes(f.id, n)));
     return acaso(lista.filter(n => vezes(f.id, n) === min));
   }
 
-  /* Sorteia quem ainda não tem jogador; se todas as famílias já têm, sorteia tudo de novo */
-  function sortear() {
+  /*
+   * Sorteia quem ainda não tem jogador; se todas as famílias já têm, sorteia tudo de novo.
+   * Com `soFam`, sorteia só nessa família e sai outra pessoa (para quando quem saiu não pode jogar).
+   */
+  function sortear(soFam) {
     const s = atual();
     if (s.tipo !== 'duelo' || sorteando || intro.el) return;
     const d = D.duelos[s.duelo], rec = recDuelo(s);
     if (rec.atribuido) return;
+    let fs;
+    if (soFam) {
+      fs = fams().filter(f => f.id === soFam);
+      if (fs.length && rec.jogadores[soFam] && elegiveis(fs[0], d.jogadores).length < 2) { avisar(`Na ${fs[0].nome} não há mais ninguém para este duelo.`); return; }
+    } else {
+      fs = fams().filter(f => !rec.jogadores[f.id]);
+      if (!fs.length) fs = fams();
+    }
     if (janelaAberta) fecharJanela();
-    let fs = fams().filter(f => !rec.jogadores[f.id]);
-    if (!fs.length) fs = fams();
     fs = fs.filter(f => elegiveis(f, d.jogadores).length);
-    if (!fs.length) { avisar('Não há ninguém para sortear. Vê as famílias em «Famílias».'); return; }
+    if (!fs.length) { avisar('Não há ninguém para sortear. Vê as famílias em «Configurar».'); return; }
     const res = {}, parados = {};
-    fs.forEach(f => { definirJogador(rec, f.id, null); res[f.id] = escolhaJusta(f, d.jogadores); });
+    fs.forEach(f => { const antes = rec.jogadores[f.id]; definirJogador(rec, f.id, null); res[f.id] = escolhaJusta(f, d.jogadores, soFam ? antes : null); });
     mostrar(0, true);
     sorteando = true;
     const giro = setInterval(() => {
@@ -395,7 +439,7 @@
         const min = lista.length ? Math.min(...lista.map(outras)) : 0;
         return `
           <section class="escolha-fam" style="--cor:${f.cor}">
-            <header>${av(f)}<b>${esc(curtoFam(f))}</b></header>
+            <header>${av(f)}<b>${esc(curtoFam(f))}</b>${lista.length > 1 || (lista.length && !sel) ? `<button class="mini" data-acao="sortear-um" data-fam="${f.id}" title="${sel ? `Sortear outra pessoa da ${esc(f.nome)}, sem mexer nas outras famílias` : `Sortear só na ${esc(f.nome)}`}">${ICO_TROCA}${sel ? 'Outro' : 'Sortear'}</button>` : ''}</header>
             ${lista.length ? lista.map(n => `
               <button class="escolha-jog ${sel === n ? 'on' : ''} ${outras(n) > min ? 'ja' : ''}" data-acao="jogador" data-fam="${f.id}" data-nome="${esc(n)}" aria-pressed="${sel === n}">
                 <b>${esc(n)}</b>${outras(n) ? `<small>já jogou ${outras(n)}×</small>` : ''}
@@ -594,6 +638,52 @@
       </div>`;
   }
 
+  /* Configuração, separador «Material»: o que é preciso para os duelos que estão no jogo, pela ordem em que se jogam */
+  function listaMaterial() {
+    const lista = [
+      ...rondasAtivas().flatMap((pr, k) => pr.duelos.map(id => ({ id, onde: `Ronda ${k + 1} · ${tituloRonda(pr.r)}`, cor: fam(D.rondas[pr.r].familia).cor }))),
+      ...E.plano.finais.map(id => ({ id, onde: 'Ronda final', cor: '#ff5d6c' }))
+    ].map(x => ({ ...x, chave: x.id, icone: D.duelos[x.id].icone, nome: D.duelos[x.id].nome, material: D.duelos[x.id].material || [] }));
+    // as anomalias que saem de certeza também podem pedir material
+    if (rondasAtivas().some(pr => pr.anomalia)) D.anomalias.forEach((a, i) => { if (a.sempre && a.material) lista.push({ chave: `a${i}`, onde: 'Anomalia', cor: '#ff8a1f', icone: '🌀', nome: a.titulo, material: a.material }); });
+    return lista;
+  }
+  function materialHTML(lista) {
+    const reserva = ROTEIRO.filter(s => s.extra).map(s => D.duelos[s.duelo]);
+    return `
+      <div class="mat-vista">
+        <div class="mat ${lista.length > 12 ? 'muitos' : ''}">${lista.map(x => `
+          <section class="mat-cartao painel" style="--cor:${x.cor}">
+            <${x.id ? `button class="mat-cab" data-acao="ver-duelo" data-d="${x.id}" title="Ver como se joga"` : 'div class="mat-cab"'}>
+              <span class="mat-ico" aria-hidden="true">${x.icone}</span><span><small>${esc(x.onde)}</small><b>${esc(x.nome)}</b></span>
+            </${x.id ? 'button' : 'div'}>
+            <ul>${x.material.map((m, i) => `<li><button class="mat-item" data-acao="mat" data-k="${x.chave}:${i}" aria-pressed="${!!E.material[`${x.chave}:${i}`]}"><span class="mat-visto" aria-hidden="true"></span><span>${esc(m)}</span></button></li>`).join('') || '<li class="mat-nada">Não é preciso nada</li>'}</ul>
+          </section>`).join('') || '<p class="plano-vazio">Não há duelos no jogo.</p>'}
+        </div>
+        ${reserva.length ? `<p class="mat-reserva"><b>De reserva</b> (só se os fores buscar ao Mapa): ${reserva.map(d => `${esc(d.nome)} (${esc((d.material || []).join(', '))})`).join(' · ')}</p>` : ''}
+      </div>`;
+  }
+
+  /* A ficha de um duelo: como se joga, quem joga, material e pontos. Abre-se na configuração, ao carregar no nome do duelo. */
+  function abrirDuelo(id) {
+    const d = D.duelos[id];
+    if (!d) return;
+    const pontos = d.pontuacao === 'palpites'
+      ? `${d.pontosPalpite || 100} pontos por palpite certo`
+      : `${D.pontos.duelo.filter(Boolean).join(', ')} pontos pela ordem de chegada`;
+    janela(`
+      <h1><span aria-hidden="true">${d.icone}</span> ${esc(d.nome)}</h1>
+      <p class="info-sobre">${esc(QUEM[d.jogadores] || '')} · ${d.tempo ? `${d.tempo} segundos no cronómetro` : 'Sem cronómetro'} · ${pontos}</p>
+      <div class="duelo-corpo">
+        <div class="duelo-regras"><h2>Como se joga</h2><ol>${d.regras.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
+        <div class="duelo-material">
+          <h2>Material</h2><ul>${(d.material || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+          ${d.nota ? `<p class="nota">${esc(d.nota)}</p>` : ''}
+          ${d.base ? `<p class="base">Jogo original: <a href="https://www.pedrovicente.pt/pt/games#${d.base.ancora}" target="_blank" rel="noopener">${esc(d.base.nome)}</a></p>` : ''}
+        </div>
+      </div>`, 'larga duelo-info');
+  }
+
   /* Configuração, separador «Ordem do jogo»: uma coluna por ronda e uma para a final e a reserva */
   const CHEV = { c: 'M4 16l8-9 8 9', b: 'M4 8l8 9 8-9', e: 'M16 4l-9 8 9 8', d: 'M8 4l9 8-9 8' };
   const QUEM_CURTO = { adulto: 'só adultos', crianca: 'só crianças' };   // quando joga qualquer um, não se diz nada
@@ -606,7 +696,7 @@
       const x = D.duelos[d], gi = grupos.indexOf(g), dados = `data-g="${g}" data-j="${j}"`;
       return `
         <li>
-          <span class="plano-txt"><span aria-hidden="true">${x.icone}</span> ${esc(x.nome)}${QUEM_CURTO[x.jogadores] ? `<small>${QUEM_CURTO[x.jogadores]}</small>` : ''}</span>
+          <button class="plano-ver" data-acao="ver-duelo" data-d="${d}" title="Ver como se joga"><span class="plano-txt"><span aria-hidden="true">${x.icone}</span> ${esc(x.nome)}${QUEM_CURTO[x.jogadores] ? `<small>${QUEM_CURTO[x.jogadores]}</small>` : ''}</span></button>
           <span class="plano-bts">
             ${bt('plano-duelo-lado', 'e', 'Passar para a coluna da esquerda', dados, gi === 0)}
             ${bt('plano-duelo', 'c', 'Jogar mais cedo', dados, g === 'x' || j === 0)}
@@ -629,14 +719,15 @@
               </header>
               <button class="mini plano-ronda-on" data-acao="plano-ronda-on" data-k="${k}" aria-pressed="${entra}">${entra ? 'Esta ronda entra no jogo' : 'Esta ronda fica de fora'}</button>
               <h2>Perguntas <small>${on} de ${pr.perguntas.length}</small></h2>
+              ${pr.perguntas.length ? '' : '<p class="plano-vazio">Sem perguntas</p>'}
               <ol class="plano-lista">${pr.perguntas.map((q, j) => {
-                const texto = textoPergunta(f, r.perguntas[q.n]), dados = `data-k="${k}" data-j="${j}"`;
+                const fq = fam(D.rondas[q.r].familia), texto = textoPergunta(fq, D.rondas[q.r].perguntas[q.n]), dados = `data-k="${k}" data-j="${j}"`;
                 return `
-                  <li class="${q.on ? '' : 'fora'}">
-                    <span class="plano-txt" title="${esc(texto)}">${esc(texto)}</span>
+                  <li class="${q.on ? '' : 'fora'}" style="--cor:${fq.cor}">
+                    <span class="plano-txt" title="${esc(texto)}"><b class="plano-de">${esc(curtoFam(fq))}</b> ${esc(texto)}</span>
                     <span class="plano-bts">
-                      ${bt('plano-perg', 'c', 'Perguntar mais cedo', dados, j === 0)}
-                      ${bt('plano-perg', 'b', 'Perguntar mais tarde', dados, j === pr.perguntas.length - 1)}
+                      ${bt('plano-perg', 'c', 'Perguntar mais cedo', dados, k === 0 && j === 0)}
+                      ${bt('plano-perg', 'b', 'Perguntar mais tarde', dados, k === P.rondas.length - 1 && j === pr.perguntas.length - 1)}
                       <button class="mini" data-acao="plano-perg-on" ${dados} aria-pressed="${q.on}" title="${q.on ? 'Esta pergunta entra no jogo' : 'Esta pergunta fica de fora'}">${q.on ? 'Entra' : 'Fora'}</button>
                     </span>
                   </li>`;
@@ -698,26 +789,27 @@
     },
 
     config() {
-      const ordem = cfgVista === 'ordem';
+      const v = cfgVista, aba = (id, t) => `<button class="aba" data-acao="cfg-vista" data-vista="${id}" aria-pressed="${v === id}">${t}</button>`;
+      const mat = v === 'material' ? listaMaterial() : [], itens = mat.flatMap(x => x.material.map((_, i) => `${x.chave}:${i}`));
+      const dica = {
+        familias: 'Confirma as famílias, os avatares e quem são os adultos e as crianças. Em «Pontos» podes começar com uma pontuação já definida. Voltas aqui quando quiseres, em «Configurar».',
+        ordem: `Jogam-se ${rondasAtivas().length} de ${E.plano.rondas.length} rondas (cada uma pode ficar de fora). Setas para cima e para baixo: mudam a ordem e, na ponta da lista, passam a pergunta para a ronda vizinha. Setas para os lados: passam o duelo para a coluna vizinha. Carrega no nome de um duelo para ver como se joga.`,
+        material: `O que é preciso ter à mão para os duelos que estão no jogo, pela ordem em que se jogam. A lista muda sozinha quando mexes na «Ordem do jogo». Carrega num material quando o tiveres pronto: ${itens.filter(k => E.material[k]).length} de ${itens.length} prontos.`
+      }[v];
+      const botoes = {
+        familias: '<button class="btn sec" data-acao="cfg-repor">Repor as famílias originais</button><button class="btn sec" data-acao="novo-jogo">Pôr os pontos a zero</button>',
+        ordem: '<button class="btn sec" data-acao="plano-baralhar">Baralhar as perguntas</button><button class="btn sec" data-acao="plano-repor">Repor a ordem original</button>',
+        material: '<button class="btn sec" data-acao="mat-limpar">Limpar os vistos</button>'
+      }[v];
       return `
         <div class="config">
           <header class="cab config-cab">
             <h1>Configurar o Multiverso</h1>
-            <nav class="config-abas" aria-label="O que queres configurar">
-              <button class="aba" data-acao="cfg-vista" data-vista="familias" aria-pressed="${!ordem}">Famílias e pontos</button>
-              <button class="aba" data-acao="cfg-vista" data-vista="ordem" aria-pressed="${ordem}">Ordem do jogo</button>
-            </nav>
-            <p class="dica">${ordem
-              ? `Jogam-se ${rondasAtivas().length} de ${E.plano.rondas.length} rondas: cada uma pode ficar de fora. As setas para cima e para baixo mudam a ordem; as setas para os lados passam um duelo para a coluna vizinha (outra ronda, a final ou a reserva).`
-              : 'Confirma as famílias, os avatares e quem são os adultos e as crianças. Em «Pontos» podes começar com uma pontuação já definida. Voltas aqui quando quiseres, em «Configurar».'}</p>
+            <nav class="config-abas" aria-label="O que queres configurar">${aba('familias', 'Famílias e pontos')}${aba('ordem', 'Ordem do jogo')}${aba('material', 'Material')}</nav>
+            <p class="dica">${dica}</p>
           </header>
-          ${ordem ? planoHTML() : familiasCfgHTML()}
-          <div class="acoes">
-            ${ordem
-              ? '<button class="btn sec" data-acao="plano-repor">Repor a ordem original</button>'
-              : '<button class="btn sec" data-acao="cfg-repor">Repor as famílias originais</button><button class="btn sec" data-acao="novo-jogo">Pôr os pontos a zero</button>'}
-            <button class="btn" data-acao="avancar">Tudo pronto</button>
-          </div>
+          ${v === 'ordem' ? planoHTML() : v === 'material' ? materialHTML(mat) : familiasCfgHTML()}
+          <div class="acoes">${botoes}<button class="btn" data-acao="avancar">Tudo pronto</button></div>
         </div>`;
     },
 
@@ -748,7 +840,7 @@
             <p class="ronda-fam">${esc(f.nome)}</p>
             <p class="lema">${esc(r.lema)}</p>
             <ul class="ronda-plano">
-              ${s.perguntas ? `<li><b>${s.perguntas}</b> ${s.perguntas === 1 ? 'pergunta' : 'perguntas'} sobre a ${esc(f.nome)}</li>` : ''}
+              ${s.perguntas ? `<li><b>${s.perguntas}</b> ${s.perguntas === 1 ? 'pergunta sobre uma família' : 'perguntas sobre as famílias'}</li>` : ''}
               ${s.anomalia ? '<li><b>1</b> anomalia</li>' : ''}
               ${s.duelos ? `<li><b>${s.duelos}</b> ${s.duelos === 1 ? 'duelo' : 'duelos'} entre as quatro famílias</li>` : ''}
             </ul>
@@ -757,7 +849,7 @@
     },
 
     pergunta(s) {
-      const r = D.rondas[s.ronda], f = fam(r.familia), q = r.perguntas[s.n], rec = recPergunta(s);
+      const r = D.rondas[s.fr], f = fam(r.familia), q = r.perguntas[s.n], rec = recPergunta(s);
       const ops = opcoes(f, q.opcoes), outras = fams().filter(o => o.id !== f.id), marcada = rec.certas.length > 0;
       const texto = textoPergunta(f, q);
       let rodape;
@@ -845,13 +937,14 @@
             <h2>${rec.atribuido ? 'Resultado' : !escolhidos ? 'Primeiro, cada família escolhe um jogador' : porPalpites ? 'Quantos palpites acertou cada família?' : 'Carrega nas famílias pela ordem de chegada'}</h2>
             <ol class="linhas">${fams().map(f => {
               const pos = rec.ordem.indexOf(f.id), jog = rec.jogadores[f.id], n = pal[f.id];
-              if (porPalpites) return `<li><div class="linha palpites ${n !== undefined ? 'posta' : ''}" style="--cor:${f.cor}">
+              const troca = jog && !rec.atribuido ? `<button class="troca" data-acao="sortear-um" data-fam="${f.id}" title="Sortear outra pessoa da ${esc(f.nome)}, se ${esc(curto(jog))} não puder jogar" aria-label="Sortear outra pessoa da ${esc(f.nome)}">${ICO_TROCA}</button>` : '';
+              if (porPalpites) return `<li>${troca}<div class="linha palpites ${n !== undefined ? 'posta' : ''}" style="--cor:${f.cor}">
                 ${av(f)}
                 <span class="linha-txt"><b>${esc(curtoFam(f))}</b><span class="jog ${jog ? 'saiu' : ''}" data-jog="${f.id}">${jog ? esc(jog) : 'Jogador por escolher'}</span></span>
                 <span class="palp" role="group" aria-label="Palpites certos da ${esc(f.nome)}">${Array.from({ length: maxPal + 1 }, (_, k) => `<button class="mini" data-acao="palpite" data-fam="${f.id}" data-n="${k}" aria-pressed="${n === k}" ${rec.atribuido ? 'disabled' : ''}>${k}</button>`).join('')}</span>
                 <span class="linha-lugar">${n !== undefined ? `<small>+${n * valePal}</small>` : ''}</span>
               </div></li>`;
-              return `<li><button class="linha ${pos >= 0 ? 'posta' : ''}" style="--cor:${f.cor}" data-acao="lugar" data-fam="${f.id}" ${rec.atribuido ? 'disabled' : ''}>
+              return `<li>${troca}<button class="linha ${pos >= 0 ? 'posta' : ''}" style="--cor:${f.cor}" data-acao="lugar" data-fam="${f.id}" ${rec.atribuido ? 'disabled' : ''}>
                 ${av(f)}
                 <span class="linha-txt"><b>${esc(curtoFam(f))}</b><span class="jog ${jog ? 'saiu' : ''}" data-jog="${f.id}">${jog ? esc(jog) : 'Jogador por escolher'}</span></span>
                 <span class="linha-lugar">${pos >= 0 ? `${ORD[pos]}<small>+${pts[pos] || 0}</small>` : ''}</span>
@@ -935,7 +1028,8 @@
   }
   function universo(s) {
     if (s.tipo === 'duelo' || s.tipo === 'final') return 'terror';
-    if (s.tipo === 'ronda' || s.tipo === 'pergunta') return fam(D.rondas[s.ronda].familia).universo;
+    if (s.tipo === 'ronda') return fam(D.rondas[s.ronda].familia).universo;
+    if (s.tipo === 'pergunta') return fam(D.rondas[s.fr].familia).universo;   // a pergunta veste o universo da família visada
     return 'multi';
   }
   const PORTAL = { titulo: 1, config: 0.2, familias: 0.45, regras: 0.25, anomalia: 1, classificacao: 0.3, podio: 0.45, fim: 0.7 };
@@ -994,7 +1088,7 @@
       case 'familias': Som.musica(null); Som.jingle(fams()[E.passo].universo); break;
       case 'ronda': { const f = fam(D.rondas[s.ronda].familia); Som.musica(null); Som.jingle(f.universo); humor(f.id, 'feliz'); break; }
       case 'pergunta': {
-        const f = fam(D.rondas[s.ronda].familia);
+        const f = fam(D.rondas[s.fr].familia);
         Som.musica(recPergunta(s).certas.length ? 'lobby' : `quiz-${f.universo}`);
         Relogio.montar(20); break;
       }
@@ -1118,18 +1212,79 @@
     if (era.includes('choque')) Choque.fechar();
   }
 
+  /* Desenhos pequenos (24×24) para as paragens do mapa */
+  const ICONES = {
+    titulo: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/>',
+    config: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
+    familias: '<circle cx="7.5" cy="7.5" r="3"/><circle cx="16.5" cy="7.5" r="3"/><circle cx="7.5" cy="16.5" r="3"/><circle cx="16.5" cy="16.5" r="3"/>',
+    regras: '<path d="M6 3.5h12v17H6zM9.5 9h5M9.5 13h5"/>',
+    anomalia: '<path d="M12 12.2c0-1.6 2.6-1.6 2.6.3 0 2.6-4.3 3.4-5.8.4-1.6-3.2 1.2-6.9 5-6.3 4.4.7 6 6.2 3 9.6-3.3 3.8-10 3-12-2"/>',
+    classificacao: '<path d="M5 20v-7M12 20V5M19 20v-10"/>',
+    final: '<path d="M12 2.5l2.5 6.3 6.7.6-5.1 4.4 1.6 6.6L12 16.9l-5.7 3.5 1.6-6.6-5.1-4.4 6.7-.6z"/>',
+    podio: '<path d="M3 20v-6h6v6M9 20V8h6v12M15 20v-8h6v8"/>',
+    fim: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>'
+  };
+  const ico = tipo => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${ICONES[tipo] || ''}</g></svg>`;
+  const NOME_PARAGEM = { titulo: 'Abertura', config: 'Configuração', familias: 'Os quatro universos', regras: 'Regras', ronda: 'Entrada', anomalia: 'Anomalia', classificacao: 'Classificação', final: 'Colapso', podio: 'Pódio', fim: 'Feliz Ano Novo' };
+
+  /*
+   * O mapa: um caminho às curvas que passa por todas as paragens do jogo, pela ordem em que se jogam.
+   * Cada universo é uma região do mapa, com a sua cor. Carregar numa paragem leva o jogo para lá.
+   */
   function abrirMapa() {
+    const W = 1600, MX = 78, CAP = 18;
     const feito = s => (s.tipo === 'pergunta' && E.perguntas[s.id]?.atribuido) || (s.tipo === 'duelo' && E.duelos[s.id]?.atribuido) || (s.tipo === 'anomalia' && !!E.anomalias[s.id]);
-    const nome = s => ({
-      titulo: 'Abertura', config: 'Configuração', familias: 'Os quatro universos', regras: 'Regras', ronda: 'Entrada no universo',
-      pergunta: `Pergunta ${s.ordem}`, anomalia: 'Anomalia', classificacao: 'Classificação', final: 'Colapso do Multiverso', podio: 'Pódio', fim: 'Feliz Ano Novo'
-    }[s.tipo] || `${D.duelos[s.duelo].icone} ${D.duelos[s.duelo].nome}`);
-    const mosaico = s => {
-      const i = ROTEIRO.indexOf(s);
-      return `<button class="mosaico m-${s.tipo} ${feito(s) ? 'feito' : ''} ${i === E.idx ? 'aqui' : ''}" data-acao="ir" data-idx="${i}">${esc(nome(s))}</button>`;
-    };
-    const grupo = (t, lista, cor = '') => `<section class="mapa-grupo" ${cor ? `style="--cor:${cor}"` : ''}><h2>${esc(t)}</h2><div>${lista.map(mosaico).join('')}</div></section>`;
     const sem = ROTEIRO.filter(s => s.ronda === undefined && !s.extra);
+    const grupos = [
+      { t: 'Partida', cor: '#ff8a1f', lista: sem.filter(s => ['titulo', 'config', 'familias', 'regras'].includes(s.tipo)) },
+      ...rondasAtivas().map((pr, k) => { const f = fam(D.rondas[pr.r].familia); return { t: `Ronda ${k + 1} · ${tituloRonda(pr.r)}`, cor: f.cor, uni: f.universo, lista: ROTEIRO.filter(s => s.ronda === pr.r && !s.extra) }; }),
+      { t: 'Colapso do Multiverso', cor: '#ff5d6c', lista: sem.filter(s => ['final', 'duelo', 'podio', 'fim'].includes(s.tipo)) }
+    ].filter(g => g.lista.length);
+
+    // linhas do mapa: regiões inteiras, até CAP paragens por linha; as linhas ímpares andam da direita para a esquerda
+    const linhas = [];
+    for (const g of grupos) {
+      const l = linhas[linhas.length - 1];
+      if (l && l.n + g.lista.length <= CAP) { l.grupos.push(g); l.n += g.lista.length; } else linhas.push({ grupos: [g], n: g.lista.length });
+    }
+    const RH = linhas.length > 3 ? 168 : 196, pts = [];
+    linhas.forEach((l, r) => {
+      const dx = Math.min(150, (W - 2 * MX) / Math.max(1, l.n - 1 + 0.7 * (l.grupos.length - 1))), dir = r % 2 ? -1 : 1;
+      let x = dir > 0 ? MX : W - MX, k = 0;
+      l.grupos.forEach((g, gi) => {
+        if (gi) x += dir * dx * 0.7;
+        g.r = r;
+        g.pts = g.lista.map(s => { const pt = { s, g, r, dir, x: Math.round(x), y: Math.round(r * RH + RH / 2 + 8 + (k % 2 ? 8 : -8)), cima: k % 2 === 0, lw: Math.round(Math.min(176, 2 * dx - 12)) }; x += dir * dx; k++; pts.push(pt); return pt; });
+      });
+    });
+    const caminho = l => l.map((pt, k) => {
+      if (!k) return `M${pt.x} ${pt.y}${l.length === 1 ? 'h.01' : ''}`;
+      const a = l[k - 1];
+      return a.r === pt.r ? `L${pt.x} ${pt.y}` : `C${a.x + a.dir * 96} ${a.y} ${pt.x + a.dir * 96} ${pt.y} ${pt.x} ${pt.y}`;
+    }).join('');
+    const setas = pts.map((pt, k) => {   // setinhas no caminho, para se ver para que lado se anda
+      const a = pts[k - 1];
+      return a && a.r === pt.r && k % 2 === 0 ? `<path class="seta" d="M-4 -5L2 0L-4 5" transform="translate(${(a.x + pt.x) / 2} ${(a.y + pt.y) / 2}) rotate(${pt.dir > 0 ? 0 : 180})"/>` : '';
+    }).join('');
+    // uma nebulosa da cor de cada região, por trás das suas paragens
+    const brilhos = grupos.map((g, k) => `<radialGradient id="neb${k}"><stop offset="0" stop-color="${g.cor}" stop-opacity=".3"/><stop offset="1" stop-color="${g.cor}" stop-opacity="0"/></radialGradient>`).join('');
+    const nebulosas = grupos.map((g, k) => {
+      const xs = g.pts.map(q => q.x), ys = g.pts.map(q => q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      return `<ellipse cx="${(x0 + x1) / 2}" cy="${(y0 + y1) / 2}" rx="${(x1 - x0) / 2 + 96}" ry="${(y1 - y0) / 2 + 92}" fill="url(#neb${k})"/>`;
+    }).join('');
+
+    const paragem = (s, pt) => {
+      const idx = ROTEIRO.indexOf(s), d = s.tipo === 'duelo' ? D.duelos[s.duelo] : null;
+      const f = s.tipo === 'pergunta' ? fam(D.rondas[s.fr].familia) : s.tipo === 'ronda' ? fam(D.rondas[s.ronda].familia) : null;
+      const dentro = s.tipo === 'ronda' ? av(f) : s.tipo === 'pergunta' ? '<b>?</b>' : d ? `<span class="p-emoji" aria-hidden="true">${d.icone}</span>` : ico(s.tipo);
+      const nome = d ? d.nome : s.tipo === 'pergunta' ? `Pergunta ${s.ordem}` : NOME_PARAGEM[s.tipo];
+      const dica = s.tipo === 'pergunta' ? `${f.nome}: ${textoPergunta(f, D.rondas[s.fr].perguntas[s.n])}` : d ? `${d.nome} · ${QUEM[d.jogadores] || ''}` : s.tipo === 'ronda' ? `Entrada no ${tituloRonda(s.ronda)}` : nome;
+      const cor = s.tipo === 'pergunta' ? f.cor : pt ? pt.g.cor : '#ff5d6c';
+      return `<button class="paragem p-${s.tipo} ${pt ? (pt.cima ? 'cima' : 'baixo') : 'solta'} ${feito(s) ? 'feito' : ''} ${idx === E.idx ? 'aqui' : ''}" style="--cor:${cor};${pt ? `left:${pt.x}px;top:${pt.y}px;--lw:${pt.lw}px` : ''}" data-acao="ir" data-idx="${idx}" title="${esc(dica)}">
+        <span class="p-no">${dentro}</span><span class="p-nome">${esc(nome)}${s.tipo === 'pergunta' ? `<small>${esc(curtoFam(f))}</small>` : ''}</span>
+      </button>`;
+    };
+    const extras = ROTEIRO.filter(s => s.extra);
     const temRonda = ROTEIRO.some((s, i) => i > E.idx && s.tipo === 'ronda'), temFinal = ROTEIRO.some(s => s.tipo === 'final');
     janela(`
       <h1>Mapa do Multiverso</h1>
@@ -1138,13 +1293,21 @@
         <button class="mini" data-acao="saltar-ronda" ${temRonda ? '' : 'disabled'}>Saltar para a ronda seguinte</button>
         <button class="mini" data-acao="ir-final" ${temFinal ? '' : 'disabled'}>Ir para a ronda final</button>
         <button class="mini" data-acao="ir-podio">Acabar já: ir para o pódio</button>
+        <span class="mapa-legenda"><i class="l-aqui"></i>Estás aqui<i class="l-feito">✓</i>Já jogado<i class="l-perg">?</i>A cor é a da família da pergunta</span>
       </div>
-      <div class="mapa">
-        ${grupo('Antes de começar', sem.filter(s => ['titulo', 'config', 'familias', 'regras'].includes(s.tipo)))}
-        ${rondasAtivas().map((pr, k) => grupo(`Ronda ${k + 1} · ${tituloRonda(pr.r)}`, ROTEIRO.filter(s => s.ronda === pr.r), fam(D.rondas[pr.r].familia).cor)).join('')}
-        ${grupo('Final', sem.filter(s => ['final', 'duelo', 'podio', 'fim'].includes(s.tipo)))}
-        ${grupo('Duelos de reserva', ROTEIRO.filter(s => s.extra))}
-      </div>`, 'larga mapa-janela');
+      <div class="mapa-tela" style="height:${linhas.length * RH + 8}px">
+        <svg class="mapa-fundo" viewBox="0 0 ${W} ${linhas.length * RH + 8}" aria-hidden="true">
+          <defs>${brilhos}</defs>
+          ${nebulosas}
+          ${grupos.map(g => `<path class="estrada" stroke="${g.cor}" d="${caminho(g.pts)}"/>`).join('')}
+          <path class="trilho" d="${caminho(pts)}"/>
+          ${setas}
+        </svg>
+        ${grupos.map(g => `<div class="mapa-regiao ${g.uni ? `u-${g.uni}` : ''}" style="--cor:${g.cor};left:${Math.max(10, Math.min(...g.pts.map(q => q.x)) - 30)}px;top:${g.r * RH + 8}px">${esc(g.t)}</div>`).join('')}
+        ${pts.map(pt => paragem(pt.s, pt)).join('')}
+        <svg class="mapa-rosa" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 5"/><path d="M32 6l5 21 21 5-21 5-5 21-5-21-21-5 21-5z" fill="currentColor" opacity=".55"/><path d="M32 6l5 21-5 5z" fill="currentColor"/></svg>
+      </div>
+      ${extras.length ? `<div class="mapa-reserva"><span class="mapa-reserva-t">Fora do caminho<small>duelos de reserva</small></span>${extras.map(s => paragem(s, null)).join('')}</div>` : ''}`, 'larga mapa-janela');
   }
 
   function abrirAjuda() {
@@ -1279,10 +1442,22 @@
     menos(el) { pontuar({ [el.dataset.fam]: -D.pontos.botao }, `−${D.pontos.botao} à ${fam(el.dataset.fam).nome}`); },
 
     /* configuração */
-    'cfg-vista'(el) { cfgVista = el.dataset.vista === 'ordem' ? 'ordem' : 'familias'; Som.clique(); mostrar(0, true); },
+    'cfg-vista'(el) { cfgVista = ['ordem', 'material'].includes(el.dataset.vista) ? el.dataset.vista : 'familias'; Som.clique(); mostrar(0, true); },
+    'ver-duelo': el => { Som.clique(); abrirDuelo(el.dataset.d); },
+    mat(el) { const k = el.dataset.k; if (E.material[k]) delete E.material[k]; else E.material[k] = true; guardar(); Som.clique(); mostrar(0, true); },
+    'mat-limpar'() { E.material = {}; guardar(); Som.clique(); mostrar(0, true); },
     'plano-ronda'(el) { troca(E.plano.rondas, +el.dataset.k, +el.dataset.k + +el.dataset.d); planoMudou(); },
     'plano-ronda-on'(el) { const r = E.plano.rondas[+el.dataset.k]; r.on = r.on === false; planoMudou(); },
-    'plano-perg'(el) { troca(E.plano.rondas[+el.dataset.k].perguntas, +el.dataset.j, +el.dataset.j + +el.dataset.d); planoMudou(); },
+    'plano-perg'(el) {   // sobe ou desce na ronda; na ponta da lista, passa para a ronda vizinha
+      const rondas = E.plano.rondas, k = +el.dataset.k, j = +el.dataset.j, d = +el.dataset.d, l = rondas[k].perguntas;
+      if (j + d >= 0 && j + d < l.length) troca(l, j, j + d);
+      else if (rondas[k + d]) { const [q] = l.splice(j, 1); if (d < 0) rondas[k + d].perguntas.push(q); else rondas[k + d].perguntas.unshift(q); }
+      planoMudou();
+    },
+    'plano-baralhar'() {
+      const fora = new Set(E.plano.rondas.flatMap(pr => pr.perguntas.filter(q => !q.on).map(chaveP)));
+      espalharPerguntas(E.plano.rondas, fora); planoMudou(); avisar('Perguntas baralhadas.');
+    },
     'plano-perg-on'(el) { const q = E.plano.rondas[+el.dataset.k].perguntas[+el.dataset.j]; q.on = !q.on; planoMudou(); },
     'plano-anomalia'(el) { const r = E.plano.rondas[+el.dataset.k]; r.anomalia = !r.anomalia; planoMudou(); },
     'plano-duelo'(el) { const l = listaDoGrupo(el.dataset.g); if (l) troca(l, +el.dataset.j, +el.dataset.j + +el.dataset.d); planoMudou(); },
@@ -1305,7 +1480,7 @@
     'cfg-repor'() { E.familias = estadoNovo().familias; E.jogou = {}; Som.clique(); refazerConfig(); avisar('Famílias originais repostas.'); },
     'novo-jogo': pedirNovoJogo,
     'novo-jogo-sim'() {
-      const { familias, plano } = E; E = estadoNovo(); E.familias = familias; E.plano = plano; construirRoteiro();
+      const { familias, plano, material } = E; E = estadoNovo(); E.familias = familias; E.plano = plano; E.material = material || {}; construirRoteiro();
       fecharJanela(); Fx.limpar(); placarSujo = true; guardar(); mostrar(-1); avisar('Jogo novo. Boa sorte a todos os universos!');
     },
 
@@ -1326,7 +1501,7 @@
       guardar(); Som.clique(); mostrar(0, true);
     },
     atribuir() {
-      const s = atual(), rec = recPergunta(s), f = fam(D.rondas[s.ronda].familia);
+      const s = atual(), rec = recPergunta(s), f = fam(D.rondas[s.fr].familia);
       if (rec.atribuido || !rec.certas.length) return;
       const mud = {};
       if (rec.acertaram.length) {
@@ -1347,7 +1522,8 @@
     'relogio-repor': () => Relogio.repor(),
 
     /* duelos */
-    sortear,
+    sortear: () => sortear(),
+    'sortear-um': el => sortear(el.dataset.fam),
     jogadores: abrirJogadores,
     jogador: el => escolherJogador(el.dataset.fam, el.dataset.nome),
     lugar(el) {
@@ -1462,6 +1638,7 @@
   /* ================= Arranque ================= */
   function arrancar(dados) {
     carregar(dados);
+    guardar();   // um jogo novo fica logo guardado, para a ordem baralhada das perguntas não mudar com um F5
     ajustar();
     mostrar(0);
     try { window.claude?.hot?.snapshot?.(() => E); } catch (e) {}
