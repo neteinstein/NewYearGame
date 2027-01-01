@@ -1,6 +1,8 @@
 # Multiverso da Loucura
 
-Jogo de passagem de ano para famílias ou equipas (de 2 a 10; por omissão são quatro famílias), feito para ser mostrado na televisão a partir do computador, como uma apresentação. Quem tem o computador é o Guardião do Portal: passa os diapositivos, dá os pontos e manda em tudo.
+Jogo de passagem de ano para famílias ou equipas (de 2 a 10), feito para ser mostrado na televisão a partir do computador, como uma apresentação. Quem tem o computador é o Guardião do Portal: passa os diapositivos, dá os pontos e manda em tudo.
+
+Na primeira vez que se abre, o jogo começa pela configuração e pergunta quantas famílias jogam e quem são os adultos e as crianças de cada uma. O que lá se escreve fica só no browser de quem joga: o repositório só tem nomes inventados, que servem de exemplo.
 
 **Jogar:** https://neteinstein.github.io/NewYearGame/
 
@@ -8,7 +10,7 @@ Também funciona sem internet: basta abrir o `index.html` num browser (Chrome, E
 
 ## Como corre a noite
 
-1. **Abertura** e **Configuração**: confirma as famílias (ou equipas), escolhe o avatar de cada uma, diz quem são os adultos e as crianças e, se quiseres, afina a ordem do jogo.
+1. **Configuração** e **Abertura**: na primeira vez, o jogo abre na configuração e pergunta quantas famílias (ou equipas) jogam e quem são os adultos e as crianças de cada uma. Escolhe também o avatar de cada uma e, se quiseres, afina a ordem do jogo. «Está pronto: abrir o jogo» leva ao ecrã inicial, e daí o espectáculo segue.
 2. **Quatro rondas**, uma por universo (Hippies, Star Wars, Hobbits e Rambo / Tropa). Cada ronda tem:
    - uma pergunta sobre cada família (4 perguntas com as quatro famílias de origem), por ordem aleatória, para não saírem todas seguidas sobre a mesma. As outras famílias respondem, a família visada conta a verdade e o Guardião carrega na resposta certa e em quem acertou. Enquanto dura a pergunta, a família visada sai do placar, porque não responde;
    - 1 anomalia: uma carta de caos tirada à sorte;
@@ -28,7 +30,7 @@ O botão **Configurar**, no topo, abre a configuração em qualquer altura. Tem 
 **Famílias e pontos**
 
 - Nome, tema e avatar de cada família, e quem são os adultos e as crianças.
-- **Quantas jogam**: de 2 a 10. **Juntar família** acrescenta uma (o nome fica «Família 5», «Família 6»… até lhe dares outro) e **Tirar esta família do jogo**, no fundo de cada cartão, tira-a. Com mais de quatro, a lista desliza para o lado. **Repor as famílias originais** volta às quatro de `js/data.js`.
+- **Quantas famílias jogam?**: os números de 2 a 10, no cimo. Subir o número junta famílias (as novas ficam «Família 5», «Família 6»… até lhes dares outro nome) e descer tira as últimas; **Tirar do jogo**, em cada cartão, tira só essa. Com mais de quatro, a lista desliza para o lado. **Pôr famílias de exemplo** enche o jogo com as quatro de `js/data.js`, de nomes inventados, para experimentar. Na primeira configuração, se o browser tiver um jogo guardado pela versão anterior, **Recuperar as famílias do jogo anterior** vai lá buscar as famílias e as pessoas.
 - **Chamar-lhes equipas** troca a palavra «família» por «equipa» em todo o jogo (e **Chamar-lhes famílias** volta atrás). Os nomes que escreveste ficam como estão.
 - **Pontos**: a pontuação de cada família. Serve para começar com pontos já definidos, por exemplo se o jogo teve de ser recomeçado noutro computador ou noutro browser. Escreve os pontos que cada família tinha e segue.
 
@@ -130,7 +132,7 @@ Quase todos os duelos vêm de [pedrovicente.pt/games](https://www.pedrovicente.p
 
 ## Mudar o conteúdo
 
-Está tudo em [`js/data.js`](js/data.js): famílias por omissão, perguntas (as de cada família e as que servem para as famílias novas), duelos (regras, material, quem pode jogar, tempo), anomalias e pontos. As regras do **Desafio de Poseidon** e do **Electro Boost** são um texto genérico: escreve lá as verdadeiras.
+Está tudo em [`js/data.js`](js/data.js): famílias de exemplo (nomes inventados), perguntas (as de cada universo e as que servem para as famílias novas), duelos (regras, material, quem pode jogar, tempo), anomalias e pontos. As regras do **Electro Boost** são um texto genérico: escreve lá as verdadeiras.
 
 Os duelos que não estão em nenhuma ronda nem na ronda final ficam de reserva, no catálogo.
 

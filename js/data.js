@@ -1,6 +1,6 @@
 /*
  * Multiverso da Loucura — conteúdo do jogo.
- * Podes mudar tudo aqui: famílias por omissão, perguntas, duelos e anomalias.
+ * Podes mudar tudo aqui: famílias de exemplo, perguntas, duelos e anomalias.
  * (Os nomes das famílias, o avatar e os jogadores também se editam no próprio jogo, em «Configurar»,
  * onde também se juntam ou tiram famílias, de 2 a 10, e se escolhe chamar-lhes «famílias» ou «equipas».)
  */
@@ -21,7 +21,12 @@ window.MULTIVERSO = {
     cores: ['#ff8a1f', '#b388ff', '#2ee6c8', '#ff5d6c', '#7aa2ff', '#f4e3b2', '#ff9ecb', '#c6f24e', '#ffb86b', '#9be7ff']
   },
 
-  /* As famílias por omissão. O «universo» decide o cenário, as cores e os sons. */
+  /*
+   * As famílias de exemplo: os nomes são todos inventados. O «universo» decide o cenário, as cores e os sons.
+   * Na primeira vez que se abre o jogo, a configuração pergunta quantas famílias jogam e quem são: o que lá se escreve
+   * fica só no browser de quem joga. Estes nomes servem de exemplo («Pôr famílias de exemplo») e de nome de cada
+   * universo enquanto não se escreve outro.
+   */
   familias: [
     {
       id: 'hippies', nome: 'Família Girassol', tema: 'Hippies', universo: 'hippie',

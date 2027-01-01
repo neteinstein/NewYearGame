@@ -8,7 +8,8 @@
   'use strict';
 
   const D = window.MULTIVERSO, Som = window.Som, Fundo = window.Fundo, Fx = window.Fx, Av = window.Avatares;
-  const CHAVE = 'multiverso-da-loucura:v2';
+  const V = 3, CHAVE = 'multiverso-da-loucura:v3';
+  const CHAVE_ANTIGA = 'multiverso-da-loucura:v2';   // o jogo guardado pela versão anterior: só serve para lá ir buscar as famílias
   const ord = i => `${i + 1}.º`;
   const TECLAS_CHOQUE = ['q', 'c', 'm', 'p', 'z', 't', 'l', 'a', 'u', 'x'];
   const LOBBY = ['titulo', 'config'];   // os diapositivos fora do jogo: ir para lá a meio deixa o jogo em pausa
@@ -122,8 +123,8 @@
     const aqui = E.onde || (ROTEIRO[E.idx] && ROTEIRO[E.idx].id);
     ROTEIRO.length = 0;
     const p = s => ROTEIRO.push(s);
+    p({ id: 'config', tipo: 'config' });   // os bastidores vêm primeiro: o ecrã inicial abre logo o espectáculo
     p({ id: 'titulo', tipo: 'titulo' });
-    p({ id: 'config', tipo: 'config' });
     p({ id: 'familias', tipo: 'familias', passos: E.familias.length - 1 });
     p({ id: 'regras', tipo: 'regras' });
     const ativas = rondasAtivas();
@@ -158,13 +159,18 @@
   let cfgVista = 'familias';   // separador aberto na configuração: 'familias', 'ordem' ou 'material'
   const limpezas = [];   // coisas a desligar quando se muda de diapositivo
 
+  /* As famílias de exemplo do js/data.js, com os nomes inventados e a gente toda */
   const familiasDeOrigem = () => D.familias.map(f => ({ id: f.id, nome: f.nome, tema: f.tema, avatar: f.avatar, adultos: [...f.adultos], criancas: [...f.criancas] }));
-  function estadoNovo(familias = familiasDeOrigem(), desig = 'familias') {
+  /* Uma família de um universo ainda por preencher: sem nome (o jogo mostra o de exemplo) e sem ninguém */
+  const familiaVazia = f => ({ id: f.id, nome: '', tema: f.tema, avatar: f.avatar, adultos: [], criancas: [] });
+  const familiasPorPreencher = () => D.familias.map(familiaVazia);
+  const temGente = f => f.adultos.length + f.criancas.length > 0;
+  function estadoNovo(familias = familiasPorPreencher(), desig = 'familias', pronto = false) {
     return {
-      v: 2,
+      v: V,
       familias, desig,   // desig: como se chamam os grupos no jogo, 'familias' ou 'equipas'
-      avOmissao: 1,      // os avatares por omissão já são os desta versão (ver carregar)
-      idx: 0, passo: 0, onde: 'titulo', plano: planoNovo(familias),
+      pronto,            // a primeira configuração já foi feita? Enquanto não for, o jogo abre na configuração a perguntar quem joga
+      idx: 0, passo: 0, onde: pronto ? 'titulo' : 'config', plano: planoNovo(familias),
       pontos: Object.fromEntries(familias.map(f => [f.id, 0])),
       historico: [], perguntas: {}, duelos: {}, anomalias: {}, dobro: false, jogou: {}, voltar: null,
       pausa: null,       // onde o jogo ficou quando se voltou ao ecrã inicial ou à configuração: { id, idx, passo, voltar }
@@ -197,22 +203,16 @@
   }
 
   function carregar(dados) {
-    let s = dados && dados.v === 2 ? dados : null;
+    let s = dados && dados.v === V ? dados : null;
     if (!s) try { s = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { s = null; }
     E = estadoNovo();
-    if (s && s.v === 2) {
+    if (s && s.v === V) {
       Object.assign(E, s);
-      E.familias = arranjarFamilias(E.familias) || familiasDeOrigem();
+      E.familias = arranjarFamilias(E.familias) || familiasPorPreencher();
       E.desig = E.desig === 'equipas' ? 'equipas' : 'familias';
+      E.pronto = !!E.pronto;
       if (!E.pontos || typeof E.pontos !== 'object') E.pontos = {};
       for (const f of E.familias) if (typeof E.pontos[f.id] !== 'number') E.pontos[f.id] = 0;
-      // O avatar por omissão da Família Trovão passou a ser o Zé Ramboia. Um jogo guardado antes disso, que ainda
-      // tenha o antigo, acompanha a mudança uma única vez; quem já escolheu outro fica com o que escolheu.
-      if (!s.avOmissao) {
-        const c = E.familias.find(x => x.id === 'tropa');
-        if (c && c.avatar === 'malagueta' && !E.familias.some(x => x.avatar === 'ramboia')) c.avatar = 'ramboia';
-        E.avOmissao = 1;
-      }
       const p = E.pausa;
       E.pausa = p && typeof p.id === 'string' ? { id: p.id, idx: +p.idx || 0, passo: +p.passo || 0, voltar: typeof p.voltar === 'string' ? p.voltar : null } : null;
     }
@@ -227,7 +227,7 @@
     const k = E.familias.findIndex(f => f.id === id), e = E.familias[k];
     if (!e) return null;
     const b = D.familias.find(f => f.id === id) || { id, nome: `${tr('Família')} ${k + 1}`, tema: '', universo: 'multi', cor: e.cor || '#ff8a1f', avatar: Av.LISTA[0].id, adultos: [], criancas: [] };
-    return { ...b, ...e, cor: b.cor, universo: b.universo, nome: (e.nome || '').trim() || b.nome, tema: (e.tema || '').trim() || b.tema, adultos: e.adultos || b.adultos, criancas: e.criancas || b.criancas, avatar: e.avatar || b.avatar };
+    return { ...b, ...e, cor: b.cor, universo: b.universo, nome: (e.nome || '').trim() || tr(b.nome), tema: (e.tema || '').trim() || b.tema, adultos: e.adultos || b.adultos, criancas: e.criancas || b.criancas, avatar: e.avatar || b.avatar };
   }
   const fams = () => E.familias.map(f => fam(f.id));
   const famDe = r => fam(fonte(r).fid);              // a família de uma pergunta (r é a chave do plano)
@@ -993,28 +993,31 @@
     config() {
       const v = cfgVista, aba = (id, t) => `<button class="aba" data-acao="cfg-vista" data-vista="${id}" aria-pressed="${v === id}">${t}</button>`;
       const mat = v === 'material' ? listaMaterial() : [], itens = mat.flatMap(x => x.material.map((_, i) => `${x.chave}:${i}`));
-      const n = E.familias.length;
+      const n = E.familias.length, setup = !E.pronto;   // setup: a primeira configuração, antes de o jogo abrir
+      const numeros = Array.from({ length: MAX_EQ - MIN_EQ + 1 }, (_, k) => k + MIN_EQ).map(k => `<button class="mini" data-acao="cfg-num" data-n="${k}" aria-pressed="${k === n}">${k}</button>`).join('');
       const dica = {
-        familias: tr(`Confirma as famílias, os avatares e quem são os adultos e as crianças. Podem jogar de ${MIN_EQ} a ${MAX_EQ} famílias: junta ou tira aqui em baixo${n > 4 ? ' (com mais de quatro, a lista desliza para o lado)' : ''}. Em «Pontos» podes começar com uma pontuação já definida.`),
+        familias: tr(setup
+          ? `Em cada família, escreve o nome e junta os adultos e as crianças (Enter junta cada pessoa). O tema e o avatar são à escolha.${n > 4 ? ' Com mais de quatro, a lista desliza para o lado.' : ''}`
+          : `Nome, tema, avatar, adultos e crianças de cada família${n > 4 ? ' (com mais de quatro, a lista desliza para o lado)' : ''}. Em «Pontos» podes começar com uma pontuação já definida.`),
         ordem: `Jogam-se ${rondasAtivas().length} de ${E.plano.rondas.length} rondas (cada uma pode ficar de fora). Setas para cima e para baixo: mudam a ordem e, na ponta da lista, passam a pergunta para a ronda vizinha. Setas para os lados: passam o duelo para a coluna vizinha. «+ Juntar duelo» vai buscar outro ao catálogo e o × devolve-o. Carrega no nome de um duelo para ver como se joga.`,
         material: `O que é preciso ter à mão para os duelos que estão no jogo, pela ordem em que se jogam. A lista muda sozinha quando mexes na «Ordem do jogo». Carrega num material quando o tiveres pronto: ${itens.filter(k => E.material[k]).length} de ${itens.length} prontos.`
       }[v];
       const botoes = {
-        familias: `<button class="btn sec" data-acao="cfg-fam-nova" ${n >= MAX_EQ ? 'disabled' : ''}>${tr('Juntar família')}<small>${n} de ${MAX_EQ}</small></button>
-          <button class="btn sec" data-acao="cfg-desig" title="Muda a palavra em todo o jogo. Os nomes que escreveste ficam como estão.">${emEquipas() ? 'Chamar-lhes famílias' : 'Chamar-lhes equipas'}</button>
-          <button class="btn sec" data-acao="cfg-repor">${tr('Repor as famílias originais')}</button><button class="btn sec" data-acao="novo-jogo">Pôr os pontos a zero</button>`,
+        familias: `<button class="btn sec" data-acao="cfg-desig" title="Muda a palavra em todo o jogo. Os nomes que escreveste ficam como estão.">${emEquipas() ? 'Chamar-lhes famílias' : 'Chamar-lhes equipas'}</button>
+          <button class="btn sec" data-acao="cfg-repor" title="${tr('Enche o jogo com quatro famílias de nomes inventados, para experimentar')}">${tr('Pôr famílias de exemplo')}</button>
+          ${setup ? (jogoAntigo() ? `<button class="btn sec" data-acao="cfg-recuperar" title="${tr('Vai buscar as famílias e as pessoas ao jogo que este browser tinha guardado')}">${tr('Recuperar as famílias do jogo anterior')}</button>` : '') : '<button class="btn sec" data-acao="novo-jogo">Pôr os pontos a zero</button>'}`,
         ordem: '<button class="btn sec" data-acao="plano-baralhar">Baralhar as perguntas</button><button class="btn sec" data-acao="plano-repor">Repor a ordem original</button>',
         material: '<button class="btn sec" data-acao="mat-limpar">Limpar os vistos</button>'
       }[v];
       return `
         <div class="config">
           <header class="cab config-cab">
-            <h1>Configurar o Multiverso</h1>
+            <h1>${setup ? 'Primeiro, quem joga?' : 'Configurar o Multiverso'}</h1>
             <nav class="config-abas" aria-label="O que queres configurar">${aba('familias', tr('Famílias e pontos'))}${aba('ordem', 'Ordem do jogo')}${aba('material', 'Material')}</nav>
-            <p class="dica">${dica}</p>
+            ${v === 'familias' ? `<div class="dica cfg-quantas"><b>${tr('Quantas famílias jogam?')}</b><span class="cfg-num" role="group" aria-label="${tr('Quantas famílias jogam')}">${numeros}</span><span>${dica}</span></div>` : `<p class="dica">${dica}</p>`}
           </header>
           ${v === 'ordem' ? planoHTML() : v === 'material' ? materialHTML(mat) : familiasCfgHTML()}
-          <div class="acoes">${botoes}<button class="btn" data-acao="avancar">${E.pausa ? 'Voltar ao jogo' : 'Tudo pronto'}</button></div>
+          <div class="acoes">${botoes}<button class="btn" data-acao="avancar">${E.pausa ? 'Voltar ao jogo' : setup ? 'Está pronto: abrir o jogo' : 'Tudo pronto'}</button></div>
         </div>`;
     },
 
@@ -1230,7 +1233,7 @@
     const base = s.ronda !== undefined ? `Ronda ${s.num} · ${tituloRonda(s.ronda)}` : '';
     switch (s.tipo) {
       case 'titulo': return E.pausa ? 'Jogo em pausa' : 'Passagem de Ano';
-      case 'config': return E.pausa ? 'Configuração · jogo em pausa' : 'Configuração';
+      case 'config': return E.pausa ? 'Configuração · jogo em pausa' : E.pronto ? 'Configuração' : 'Primeira configuração';
       case 'familias': return nomeUniversos();
       case 'regras': return 'Regras';
       case 'ronda': return base;
@@ -1358,6 +1361,7 @@
     if (idx < 0 || idx >= ROTEIRO.length) return;
     // Sair do jogo para o ecrã inicial ou para a configuração deixa-o em pausa: guarda-se o sítio, para depois continuar.
     const de = atual(), para = ROTEIRO[idx];
+    if (de && de.tipo === 'config' && para.tipo !== 'config') E.pronto = true;   // saiu da configuração: a primeira já está feita
     if (!LOBBY.includes(para.tipo)) E.pausa = null;
     else if (de && !LOBBY.includes(de.tipo)) E.pausa = { id: de.id, idx: E.idx, passo: E.passo, voltar: de.extra && ROTEIRO[E.voltar] ? ROTEIRO[E.voltar].id : null };
     E.idx = idx; E.passo = passo; E.onde = ROTEIRO[idx].id; guardar();
@@ -1397,6 +1401,7 @@
     if (janelaAberta) return;
     if (intro.el) { fimIntro(); return; }
     const s = atual();
+    if (s.tipo === 'config' && !E.pronto && faltaGente().length) { avisarFaltaGente(); return; }   // primeira configuração: falta dizer quem joga
     if (E.pausa && LOBBY.includes(s.tipo)) { retomar(); return; }   // em pausa, avançar é continuar
     if (E.passo < (s.passos || 0)) { E.passo++; passoMudou(); return; }
     if (s.extra) { const v = E.voltar ?? IDX_FIM; E.voltar = null; ir(v, ROTEIRO[v].passos || 0); return; }
@@ -1688,6 +1693,97 @@
     construirRoteiro();
   }
 
+  /* Tira uma família do jogo; as respostas já dadas às perguntas sobre ela também saem */
+  function tirarFamilia(id) {
+    const i = idxRonda(id), pre = `r${i >= 0 ? i : id}p`;
+    E.familias = E.familias.filter(x => x.id !== id);
+    for (const k of Object.keys(E.perguntas)) if (k.startsWith(pre)) delete E.perguntas[k];
+  }
+  /* Junta uma família: primeiro volta a que faltar das dos universos (pela ordem do js/data.js), depois vêm as novas */
+  function juntarFamilia() {
+    if (E.familias.length >= MAX_EQ) return;
+    const usados = fams().map(f => f.avatar), avLivre = pref => (pref && !usados.includes(pref) ? pref : (Av.LISTA.find(a => !usados.includes(a.id)) || Av.LISTA[0]).id);
+    const falta = D.familias.find(b => !E.familias.some(f => f.id === b.id));
+    if (falta) {
+      const antes = D.familias.slice(0, D.familias.indexOf(falta)).filter(b => E.familias.some(f => f.id === b.id)).length;
+      E.familias.splice(antes, 0, { ...familiaVazia(falta), avatar: avLivre(falta.avatar) });
+      return;
+    }
+    const livre = (de, usa) => { let k = de; while (usa(k)) k++; return k; };
+    const k = livre(1, n => E.familias.some(f => f.id === `x${n}`)), gen = livre(0, n => E.familias.some(f => f.gen === n));
+    // o nome fica em branco de propósito: o jogo mostra «Família 5» ou «Equipa 5», conforme o que estiver escolhido
+    E.familias.push({ id: `x${k}`, nome: '', tema: '', avatar: avLivre(), adultos: [], criancas: [], cor: corLivre(E.familias), gen });
+  }
+  /* «Quantas famílias jogam?»: junta as que faltam ou tira as últimas (pergunta primeiro, se tiverem gente ou pontos) */
+  function mudarQuantas(n, certo) {
+    n = Math.max(MIN_EQ, Math.min(MAX_EQ, Math.round(n) || 0));
+    const agora = E.familias.length;
+    if (n === agora) return;
+    if (n > agora) {
+      for (let k = agora; k < n; k++) juntarFamilia();
+      familiasMudaram(); Som.ding(); refazerConfig();
+      return;
+    }
+    const saem = fams().slice(n);
+    if (!certo && saem.some(f => temGente(f) || (E.pontos[f.id] || 0) > 0)) {
+      janela(`
+        <h1>${tr('Ficar com')} ${NUM_F[n] || n} ${tr('famílias')}?</h1>
+        <p class="janela-txt">${saem.length === 1 ? `Sai a ${esc(saem[0].nome)}` : `Saem ${saem.map(f => esc(f.nome)).join(', ')}`}, com os jogadores e os pontos.</p>
+        <div class="acoes"><button class="btn" data-acao="cfg-num-sim" data-n="${n}">Ficar com ${NUM_F[n] || n}</button><button class="btn sec" data-acao="fechar-janela">Cancelar</button></div>`, 'confirmar');
+      return;
+    }
+    saem.forEach(f => tirarFamilia(f.id));
+    familiasMudaram(); fecharJanela(); Som.clique(); refazerConfig();
+  }
+  function porExemplo() {
+    E.familias = familiasDeOrigem().map(f => ({ ...f, nome: tr(f.nome) })); E.jogou = {};
+    familiasMudaram(); fecharJanela(); Som.clique(); refazerConfig(); avisar(tr('Famílias de exemplo no jogo: os nomes são inventados.'));
+  }
+  /* Primeira configuração: as famílias que ainda não têm ninguém, e o aviso antes de seguir sem elas */
+  const faltaGente = () => fams().filter(f => !temGente(f));
+  function avisarFaltaGente() {
+    const l = faltaGente(), todas = l.length === E.familias.length;
+    janela(`
+      <h1>${tr(todas ? 'Ainda não há ninguém nas famílias' : l.length === 1 ? 'Há uma família sem ninguém' : 'Há famílias sem ninguém')}</h1>
+      <p class="janela-txt">${todas ? '' : `${l.map(f => esc(f.nome)).join(', ')}. `}${tr('Sem adultos nem crianças não há perguntas sobre a família nem jogadores para os duelos.')} Podes juntá-los agora ou mais tarde, em «Configurar».</p>
+      <div class="acoes"><button class="btn" data-acao="fechar-janela">Voltar a preencher</button><button class="btn sec" data-acao="cfg-pronto-sim">Seguir assim mesmo</button></div>`, 'confirmar');
+  }
+  /*
+   * O jogo guardado pela versão anterior (noutra chave do browser). Não se carrega como jogo: só se lá vão buscar,
+   * a pedido, as famílias e as pessoas, para não ser preciso escrevê-las outra vez.
+   */
+  let antigo;
+  function jogoAntigo() {
+    if (antigo === undefined) try { const s = JSON.parse(localStorage.getItem(CHAVE_ANTIGA)); antigo = s && Array.isArray(s.familias) && s.familias.length ? s : null; } catch (e) { antigo = null; }
+    return antigo;
+  }
+  function recuperarAntigo() {
+    const s = jogoAntigo();
+    if (!s) return;
+    const nova = o => /^x\d+$/.test(o.id), texto = v => String(v ?? '').trim().slice(0, 26), nomes = l => (Array.isArray(l) ? l : []).map(x => String(x).trim().slice(0, 22)).filter(Boolean).slice(0, 8);
+    const velhas = s.familias.filter(o => o && typeof o.id === 'string').slice(0, MAX_EQ), livres = D.familias.map(b => b.id), lugar = new Map();
+    const dar = (o, id) => { lugar.set(o, id); livres.splice(livres.indexOf(id), 1); };
+    // as dos universos: primeiro as que ainda têm o tema de origem, depois as outras pela ordem em que estavam
+    const universos = velhas.filter(o => !nova(o));
+    universos.forEach(o => { const b = D.familias.find(x => livres.includes(x.id) && x.tema.toLowerCase() === texto(o.tema).toLowerCase()); if (b) dar(o, b.id); });
+    universos.forEach(o => { if (!lugar.has(o) && livres.length) dar(o, livres[0]); });
+    const lista = [];
+    for (const o of velhas) {
+      const id = lugar.get(o) || (nova(o) ? o.id : null);
+      if (!id) continue;
+      const avatar = Av.LISTA.some(a => a.id === o.avatar) ? o.avatar : undefined;
+      lista.push({ id, nome: texto(o.nome), tema: texto(o.tema), avatar, adultos: nomes(o.adultos), criancas: nomes(o.criancas), cor: o.cor, gen: o.gen });
+    }
+    const ordem = id => { const k = D.familias.findIndex(b => b.id === id); return k >= 0 ? k : D.familias.length; };
+    const boas = arranjarFamilias(lista.map((f, k) => ({ f, k })).sort((a, b) => ordem(a.f.id) - ordem(b.f.id) || a.k - b.k).map(x => x.f));
+    if (!boas) { avisar('Não deu para recuperar o jogo anterior.'); return; }
+    const usados = boas.map(f => f.avatar).filter(Boolean);
+    for (const f of boas) if (!f.avatar && !D.familias.some(b => b.id === f.id)) { f.avatar = (Av.LISTA.find(a => !usados.includes(a.id)) || Av.LISTA[0]).id; usados.push(f.avatar); }
+    E.familias = boas; E.desig = s.desig === 'equipas' ? 'equipas' : 'familias'; E.jogou = {};
+    familiasMudaram(); Som.ding(); refazerConfig(); desenharTopo();
+    avisar(`${tr('Famílias do jogo anterior recuperadas')}: ${boas.length}. Os pontos começam a zero.`);
+  }
+
   /* O plano mudou: refaz os diapositivos e redesenha a configuração */
   function planoMudou() { construirRoteiro(); guardar(); Som.clique(); if (atual().tipo === 'config') redesenharConfig(); else mostrar(0, true); }
 
@@ -1700,7 +1796,7 @@
     'saltar-ronda'() { const i = ROTEIRO.findIndex((s, k) => k > E.idx && s.tipo === 'ronda'); if (i >= 0) { fecharJanela(); ir(i); } },
     'ir-final'() { const i = ROTEIRO.findIndex(s => s.tipo === 'final'); if (i >= 0) { fecharJanela(); ir(i); } },
     'ir-podio'() { fecharJanela(); ir(ROTEIRO.findIndex(s => s.tipo === 'podio')); },
-    inicio() { if (atual().tipo === 'titulo') return; fecharJanela(); ir(0, 0, -1); },
+    inicio() { if (atual().tipo === 'titulo') return; fecharJanela(); ir(ROTEIRO.findIndex(s => s.tipo === 'titulo'), 0, -1); },
     continuar() { if (!retomar()) avancar(); },
     'ir-config'() { fecharJanela(); if (atual().tipo !== 'config') ir(ROTEIRO.findIndex(s => s.tipo === 'config'), 0, -1); },
     musica() { Som.alternarMusica(); desenharTopo(); },
@@ -1757,39 +1853,39 @@
       fecharJanela(); Som.ding(); refazerConfig(); desenharPlacar(); humor(el.dataset.fam, 'feliz');
     },
     'cfg-tirar'(el) { E.familias.find(f => f.id === el.dataset.fam)[el.dataset.grupo].splice(+el.dataset.i, 1); Som.clique(); refazerConfig(); },
-    'cfg-repor'() { E.familias = familiasDeOrigem(); E.jogou = {}; familiasMudaram(); Som.clique(); refazerConfig(); avisar(tr('Famílias originais repostas.')); },
+    'cfg-repor'() {
+      if (!E.familias.some(temGente)) { porExemplo(); return; }
+      janela(`
+        <h1>${tr('Pôr as famílias de exemplo?')}</h1>
+        <p class="janela-txt">${tr('Ficam quatro famílias com nomes inventados, para experimentar o jogo. As famílias e as pessoas que estão agora na configuração saem.')}</p>
+        <div class="acoes"><button class="btn" data-acao="cfg-repor-sim">Pôr as de exemplo</button><button class="btn sec" data-acao="fechar-janela">Cancelar</button></div>`, 'confirmar');
+    },
+    'cfg-repor-sim': () => porExemplo(),
+    'cfg-recuperar': () => recuperarAntigo(),
+    'cfg-num': el => mudarQuantas(+el.dataset.n),
+    'cfg-num-sim': el => mudarQuantas(+el.dataset.n, true),
+    'cfg-pronto-sim'() { fecharJanela(); E.pronto = true; guardar(); avancar(); },
     'cfg-desig'() {
       E.desig = emEquipas() ? 'familias' : 'equipas';
       Som.clique(); refazerConfig(); desenharTopo(); avisar(emEquipas() ? 'Agora são equipas.' : 'Agora são famílias.');
-    },
-    'cfg-fam-nova'() {
-      if (E.familias.length >= MAX_EQ) { avisar(`O multiverso só aguenta ${NUM_F[MAX_EQ] || MAX_EQ}.`); return; }
-      const livre = (pre, usa) => { let k = pre === 'x' ? 1 : 0; while (usa(k)) k++; return k; };
-      const k = livre('x', n => E.familias.some(f => f.id === `x${n}`)), gen = livre('g', n => E.familias.some(f => f.gen === n));
-      const usados = fams().map(f => f.avatar);
-      // o nome fica em branco de propósito: o jogo mostra «Família 5» ou «Equipa 5», conforme o que estiver escolhido
-      E.familias.push({ id: `x${k}`, nome: '', tema: '', avatar: (Av.LISTA.find(a => !usados.includes(a.id)) || Av.LISTA[0]).id, adultos: [], criancas: [], cor: corLivre(E.familias), gen });
-      familiasMudaram(); Som.ding(); refazerConfig(`#cfg-nome-x${k}`);
     },
     'cfg-fam-tirar'(el) {
       const f = fam(el.dataset.fam);
       if (!f || E.familias.length <= MIN_EQ) return;
       janela(`
         <h1>Tirar a ${esc(f.nome)} do jogo?</h1>
-        <p class="janela-txt">${tr('Saem os jogadores, os pontos e as perguntas sobre esta família.')}${idxRonda(f.id) >= 0 ? ` O ${esc(tituloRonda(idxRonda(f.id)))} continua no jogo, com os duelos e as perguntas sobre os outros. Para a ter de volta, usa «${tr('Repor as famílias originais')}».` : ''}</p>
+        <p class="janela-txt">${tr('Saem os jogadores, os pontos e as perguntas sobre esta família.')}${idxRonda(f.id) >= 0 ? ` O ${esc(tituloRonda(idxRonda(f.id)))} continua no jogo, com os duelos e as perguntas sobre os outros. ${tr('Para a ter de volta, sobe outra vez o número de famílias.')}` : ''}</p>
         <div class="acoes"><button class="btn" data-acao="cfg-fam-tirar-sim" data-fam="${f.id}">Tirar do jogo</button><button class="btn sec" data-acao="fechar-janela">Cancelar</button></div>`, 'confirmar');
     },
     'cfg-fam-tirar-sim'(el) {
       const id = el.dataset.fam, f = fam(id);
       if (!f || E.familias.length <= MIN_EQ) return;
-      const i = idxRonda(id), pre = `r${i >= 0 ? i : id}p`;   // as respostas já dadas às perguntas sobre ela também saem
-      E.familias = E.familias.filter(x => x.id !== id);
-      for (const k of Object.keys(E.perguntas)) if (k.startsWith(pre)) delete E.perguntas[k];
+      tirarFamilia(id);
       familiasMudaram(); fecharJanela(); Som.clique(); refazerConfig(); avisar(`${f.nome} saiu do jogo.`);
     },
     'novo-jogo': pedirNovoJogo,
     'novo-jogo-sim'() {
-      const { familias, plano, material, desig } = E; E = estadoNovo(familias, desig); E.plano = plano; E.material = material || {}; construirRoteiro();
+      const { familias, plano, material, desig } = E; E = estadoNovo(familias, desig, true); E.plano = plano; E.material = material || {}; construirRoteiro();
       fecharJanela(); Fx.limpar(); placarSujo = true; guardar(); mostrar(-1); avisar('Jogo novo. Boa sorte a todos os universos!');
     },
 
