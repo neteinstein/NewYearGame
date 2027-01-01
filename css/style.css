@@ -236,6 +236,11 @@ g.av-balanca:not(.av-corpo) { animation: av-balanca 2.2s ease-in-out var(--d, 0s
 .config { gap: 14px; }
 .config-cab h1 { font-size: 56px; }
 .config-cab .dica { margin: 8px auto 0; font-size: 21px; max-width: 1500px; }
+.cfg-quantas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 16px; }
+.cfg-quantas > b { font-size: 24px; font-weight: 800; color: var(--tinta); }
+.cfg-num { display: inline-flex; gap: 5px; }
+.cfg-num .mini { min-width: 42px; font-size: 21px; padding: 5px 0 4px; }
+.cfg-num .mini[aria-pressed="true"] { background: var(--faisca); border-color: var(--faisca); color: #230d02; }
 .config-abas { display: inline-flex; gap: 6px; margin-top: 10px; padding: 5px; border-radius: 999px; background: rgba(0, 0, 0, .45); border: 2px solid var(--linha); }
 .aba { font: 700 23px var(--f-corpo); padding: 8px 26px; border-radius: 999px; border: 0; background: transparent; color: var(--tinta-2); }
 .aba:hover { color: var(--tinta); }
