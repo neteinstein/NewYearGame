@@ -1,6 +1,6 @@
 /*
  * Multiverso da Loucura — conteúdo do jogo.
- * Podes mudar tudo aqui: famílias por omissão, perguntas, duelos e anomalias.
+ * Podes mudar tudo aqui: famílias de exemplo, perguntas, duelos e anomalias.
  * (Os nomes das famílias, o avatar e os jogadores também se editam no próprio jogo, em «Configurar»,
  * onde também se juntam ou tiram famílias, de 2 a 10, e se escolhe chamar-lhes «famílias» ou «equipas».)
  */
@@ -21,31 +21,36 @@ window.MULTIVERSO = {
     cores: ['#ff8a1f', '#b388ff', '#2ee6c8', '#ff5d6c', '#7aa2ff', '#f4e3b2', '#ff9ecb', '#c6f24e', '#ffb86b', '#9be7ff']
   },
 
-  /* As famílias por omissão. O «universo» decide o cenário, as cores e os sons. */
+  /*
+   * As famílias de exemplo: os nomes são todos inventados. O «universo» decide o cenário, as cores e os sons.
+   * Na primeira vez que se abre o jogo, a configuração pergunta quantas famílias jogam e quem são: o que lá se escreve
+   * fica só no browser de quem joga. Estes nomes servem de exemplo («Pôr famílias de exemplo») e de nome de cada
+   * universo enquanto não se escreve outro.
+   */
   familias: [
     {
-      id: 'reis', nome: 'Família Reis', tema: 'Hippies', universo: 'hippie',
+      id: 'hippies', nome: 'Família Girassol', tema: 'Hippies', universo: 'hippie',
       cor: '#ff6ec7', avatar: 'flor',
-      adultos: ['Ivo Reis', 'Joana Lima'],
-      criancas: ['Benedita', 'Vito', 'Kiko']
+      adultos: ['Alecrim', 'Aurora'],
+      criancas: ['Sol', 'Lua', 'Trevo']
     },
     {
-      id: 'vicente', nome: 'Família Vicente', tema: 'Star Wars', universo: 'espaco',
+      id: 'galaxia', nome: 'Família Cometa', tema: 'Star Wars', universo: 'espaco',
       cor: '#4cc9f0', avatar: 'robo',
-      adultos: ['Pedro Vicente', 'Maria C.F.V.'],
-      criancas: ['Gui', 'Simão', 'Benji']
+      adultos: ['Órion', 'Vega'],
+      criancas: ['Astro', 'Nova', 'Pixel']
     },
     {
-      id: 'bahia', nome: 'Família Bahia', tema: 'Hobbits', universo: 'hobbit',
+      id: 'hobbits', nome: 'Família Toca', tema: 'Hobbits', universo: 'hobbit',
       cor: '#ffd23f', avatar: 'pe',
-      adultos: ['Tiago Bahia', 'Ana Sampaio'],
-      criancas: ['Kiko Bahia', 'Leninha']
+      adultos: ['Bolota', 'Amora'],
+      criancas: ['Avelã', 'Cogumelo']
     },
     {
-      id: 'carvalho', nome: 'Família Carvalho', tema: 'Rambo / Tropa', universo: 'tropa',
+      id: 'tropa', nome: 'Família Trovão', tema: 'Rambo / Tropa', universo: 'tropa',
       cor: '#8fd14f', avatar: 'ramboia',
-      adultos: ['Gonçalo Carvalho', 'Juliana Fernandes'],
-      criancas: ['Benni', 'Samu', 'Batião']
+      adultos: ['Sargento Pimenta', 'Capitã Faísca'],
+      criancas: ['Biscoito', 'Pipoca', 'Grão']
     }
   ],
 
@@ -64,7 +69,7 @@ window.MULTIVERSO = {
    */
   rondas: [
     {
-      familia: 'reis',
+      familia: 'hippies',
       titulo: 'Universo Hippie',
       lema: 'Paz, amor e pontos para todos. Menos para os outros.',
       perguntas: [
@@ -76,7 +81,7 @@ window.MULTIVERSO = {
       duelos: ['woodstock', 'carapedra']
     },
     {
-      familia: 'vicente',
+      familia: 'galaxia',
       titulo: 'Universo Star Wars',
       lema: 'Há muito pouco tempo, numa sala muito perto daqui…',
       perguntas: [
@@ -88,7 +93,7 @@ window.MULTIVERSO = {
       duelos: ['forca', 'estrela']
     },
     {
-      familia: 'bahia',
+      familia: 'hobbits',
       titulo: 'Universo Hobbit',
       lema: 'Primeiro o segundo pequeno-almoço. Depois logo se vê quem salva o mundo.',
       perguntas: [
@@ -100,7 +105,7 @@ window.MULTIVERSO = {
       duelos: ['pequenoalmoco', 'precioso']
     },
     {
-      familia: 'carvalho',
+      familia: 'tropa',
       titulo: 'Universo Rambo / Tropa',
       lema: 'Fita na cabeça, lama na cara e nenhuma missão fica por cumprir.',
       perguntas: [
