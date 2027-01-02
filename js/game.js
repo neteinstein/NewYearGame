@@ -974,7 +974,7 @@
 
   const RENDER = {
     titulo() {
-      const [a, b] = anos(), n = E.familias.length;
+      const [a, b] = anosFestejo(), n = E.familias.length;
       if (E.pausa) {   // voltou-se aqui a meio do jogo: fica em pausa, com os pontos à vista
         const onde = ROTEIRO.find(s => s.id === E.pausa.id);
         const sitio = onde ? `${rotulo(onde)}${onde.tipo === 'duelo' ? ` · ${D.duelos[onde.duelo].nome}` : ''}` : '';
@@ -993,7 +993,7 @@
       }
       return `
         <div class="hero">
-          <p class="sobre">Passagem de Ano ${a} → ${b}</p>
+          <p class="sobre">${motivoLivre() ? esc(motivoLivre()) : `Passagem de Ano ${a} → ${b}`}</p>
           <h1 class="logo"><span class="logo-1 racha" data-t="Multiverso">Multiverso</span><span class="logo-2">da Loucura</span></h1>
           <p class="hero-sub">${cap(NUM_F[n] || String(n))} ${tr('famílias')}. ${cap(NUM_M[n] || String(n))} universos. Só uma sai campeã.</p>
           <div class="hero-fams ${n > 4 ? 'muitas' : ''}">${fams().map(f => `<div class="hero-fam" style="--cor:${f.cor}">${av(f)}<b>${esc(f.nome)}</b><span>${esc(f.tema)}</span></div>`).join('')}</div>
@@ -1245,12 +1245,16 @@
     },
 
     fim() {
-      const camp = ranking()[0], [, b] = anos();
+      const camp = ranking()[0], ml = motivoLivre(), [, b] = anosFestejo();
+      const cabeca = ml
+        ? `<h1 class="logo"><span class="logo-2">${esc(ml)}</span></h1>
+          <p class="fim-relogio">Que grande festa!</p>`   // motivo livre: não há meia-noite para contar
+        : `<h1 class="logo"><span class="logo-1">Feliz</span><span class="logo-2" id="fim-ano">${b}</span></h1>
+          <p class="fim-relogio" id="fim-relogio"></p>`;
       return `
         <div class="fim">
           <p class="sobre">O multiverso sobreviveu. Por pouco.</p>
-          <h1 class="logo"><span class="logo-1">Feliz</span><span class="logo-2" id="fim-ano">${b}</span></h1>
-          <p class="fim-relogio" id="fim-relogio"></p>
+          ${cabeca}
           ${camp.pts > 0 ? `<div class="fim-camp" style="--cor:${camp.f.cor}">${av(camp.f)}<p>Campeões do Multiverso<b>${esc(camp.f.nome)}</b></p></div>` : ''}
           <div class="acoes"><button class="btn sec" data-acao="fogo">Mais fogo de artifício</button><button class="btn sec" data-acao="novo-jogo">Novo jogo</button></div>
         </div>`;
@@ -1260,7 +1264,7 @@
   function rotulo(s) {
     const base = s.ronda !== undefined ? `Ronda ${s.num} · ${tituloRonda(s.ronda)}` : '';
     switch (s.tipo) {
-      case 'titulo': return E.pausa ? 'Jogo em pausa' : 'Passagem de Ano';
+      case 'titulo': return E.pausa ? 'Jogo em pausa' : (motivoLivre() || 'Passagem de Ano');
       case 'config': return E.pausa ? 'Configuração · jogo em pausa' : E.pronto ? 'Configuração' : 'Primeira configuração';
       case 'familias': return nomeUniversos();
       case 'regras': return 'Regras';
@@ -1271,7 +1275,7 @@
       case 'classificacao': return `${base} · Classificação`;
       case 'final': return 'Ronda final';
       case 'podio': return 'Pódio';
-      default: return 'Feliz Ano Novo';
+      default: return motivoLivre() || 'Feliz Ano Novo';
     }
   }
   function universo(s) {
@@ -1446,24 +1450,22 @@
 
   /* Contagem decrescente para a meia-noite no último diapositivo */
   function relogioFim() {
+    if (festejoAtual().tipo !== 'ano') return;   // motivo livre: não há meia-noite para contar
+    const alvo = new Date(anosFestejo()[1], 0, 1);   // 1 de Janeiro do ano escolhido (ou do automático)
     let eraFesta = null;
     const tic = () => {
       const el = $('#fim-relogio'), ano = $('#fim-ano');
       if (!el) return;
-      const d = new Date(), festaJa = d.getMonth() === 0 && d.getDate() === 1;
+      const seg = Math.floor((alvo - new Date()) / 1000), festaJa = seg <= 0;   // ano já chegado (ou já passado): sem tempo negativo
+      if (ano) ano.textContent = alvo.getFullYear();
       if (festaJa) {
         el.textContent = 'Já é Ano Novo. Um brinde ao multiverso!';
-        if (ano) ano.textContent = d.getFullYear();
         if (eraFesta === false) { Som.fanfarra(); festa(12); clarao('quente'); }
-      } else {
-        const alvo = new Date(d.getFullYear() + 1, 0, 1), seg = Math.max(0, Math.floor((alvo - d) / 1000));
-        if (ano) ano.textContent = alvo.getFullYear();
-        if (seg < 86400) {
-          const p = n => String(n).padStart(2, '0');
-          el.textContent = `Faltam ${p(Math.floor(seg / 3600))}:${p(Math.floor(seg % 3600 / 60))}:${p(seg % 60)} para a meia-noite`;
-          if (seg <= 10 && seg > 0) Som.tic(seg <= 3);
-        } else el.textContent = `Faltam ${Math.ceil(seg / 86400)} dias para ${alvo.getFullYear()}`;
-      }
+      } else if (seg < 86400) {
+        const p = n => String(n).padStart(2, '0');
+        el.textContent = `Faltam ${p(Math.floor(seg / 3600))}:${p(Math.floor(seg % 3600 / 60))}:${p(seg % 60)} para a meia-noite`;
+        if (seg <= 10 && seg > 0) Som.tic(seg <= 3);
+      } else el.textContent = `Faltam ${Math.ceil(seg / 86400)} dias para ${alvo.getFullYear()}`;
       eraFesta = festaJa;
     };
     tic();
@@ -1556,7 +1558,7 @@
       const idx = ROTEIRO.indexOf(s), d = s.tipo === 'duelo' ? D.duelos[s.duelo] : null;
       const f = s.tipo === 'pergunta' ? famDe(s.fr) : s.tipo === 'ronda' ? donoRonda(s.ronda) : null;
       const dentro = s.tipo === 'ronda' ? av(f) : s.tipo === 'pergunta' ? '<b>?</b>' : d ? `<span class="p-emoji" aria-hidden="true">${d.icone}</span>` : ico(s.tipo);
-      const nome = d ? d.nome : s.tipo === 'pergunta' ? `Pergunta ${s.ordem}` : s.tipo === 'familias' ? nomeUniversos() : NOME_PARAGEM[s.tipo];
+      const nome = d ? d.nome : s.tipo === 'pergunta' ? `Pergunta ${s.ordem}` : s.tipo === 'familias' ? nomeUniversos() : s.tipo === 'fim' ? (motivoLivre() || NOME_PARAGEM.fim) : NOME_PARAGEM[s.tipo];
       const dica = s.tipo === 'pergunta' ? `${f.nome}: ${textoPergunta(f, pergDe(s.fr, s.n))}` : d ? `${d.nome} · ${quem(d)}` : s.tipo === 'ronda' ? `Entrada no ${tituloRonda(s.ronda)}` : nome;
       const cor = s.tipo === 'pergunta' ? f.cor : pt ? pt.g.cor : '#ff5d6c';
       return `<button class="paragem p-${s.tipo} ${pt ? (pt.cima ? 'cima' : 'baixo') : 'solta'} ${feito(s) ? 'feito' : ''} ${idx === E.idx ? 'aqui' : ''}" style="--cor:${cor};${pt ? `left:${pt.x}px;top:${pt.y}px;--lw:${pt.lw}px` : ''}" data-acao="ir" data-idx="${idx}" title="${esc(dica)}">
