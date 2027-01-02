@@ -835,7 +835,7 @@
         <div class="duelo-material">
           <h2>Material</h2><ul>${(d.material || []).map(x => `<li>${esc(tr(x))}</li>`).join('')}</ul>
           ${d.nota ? `<p class="nota">${esc(tr(d.nota))}</p>` : ''}
-          ${d.base ? `<p class="base">Jogo original: <a href="https://www.pedrovicente.pt/pt/games#${d.base.ancora}" target="_blank" rel="noopener">${esc(d.base.nome)}</a></p>` : ''}
+          ${d.base ? `<p class="base">Jogo original: <a href="https://neteinstein.github.io/MultiversoDaLoucura/" target="_blank" rel="noopener">${esc(d.base.nome)}</a></p>` : ''}
         </div>
       </div>
       ${c ? `<div class="acoes">
@@ -1164,7 +1164,7 @@
               <div class="duelo-material">
                 <h2>Material</h2><ul>${d.material.map(x => `<li>${esc(tr(x))}</li>`).join('')}</ul>
                 ${d.nota ? `<p class="nota">${esc(tr(d.nota))}</p>` : ''}
-                ${d.base ? `<p class="base">Jogo original: <a href="https://www.pedrovicente.pt/pt/games#${d.base.ancora}" target="_blank" rel="noopener">${esc(d.base.nome)}</a></p>` : ''}
+                ${d.base ? `<p class="base">Jogo original: <a href="https://neteinstein.github.io/MultiversoDaLoucura/" target="_blank" rel="noopener">${esc(d.base.nome)}</a></p>` : ''}
               </div>
             </div>
           </section>

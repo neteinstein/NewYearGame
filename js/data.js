@@ -165,7 +165,7 @@ window.MULTIVERSO = {
    * musica: o que toca enquanto o cronómetro corre ('tensao' por omissão, 'danca' para dançar)
    * silencio: true -> quando se pára o cronómetro fica tudo calado (para as estátuas, as cadeiras e a batata quente)
    * As regras escrevem-se sem contar com um número certo de famílias: tanto dão para 2 como para 10.
-   * base: o jogo original em pedrovicente.pt/games
+   * base: o nome do jogo original (a ligação em cada ficha aponta para o Multiverso da Loucura no GitHub)
    */
   duelos: {
     woodstock: {
@@ -385,7 +385,7 @@ window.MULTIVERSO = {
       ]
     },
 
-    /* Mais jogos de pedrovicente.pt/games: pouco material, muita palhaçada, e todos dão para muitas famílias ao mesmo tempo */
+    /* Mais jogos de festa clássicos: pouco material, muita palhaçada, e todos dão para muitas famílias ao mesmo tempo */
     gravidade: {
       nome: 'Gravidade Zero', icone: '🎈',
       base: { nome: 'Desafiar a Gravidade', ancora: 'defy-gravity' },
