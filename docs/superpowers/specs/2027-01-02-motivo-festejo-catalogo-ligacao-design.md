@@ -1,7 +1,7 @@
 # Motivo do festejo, catálogo de duelos 4+ e nova ligação
 
 Data: 2027-01-02
-Estado: à espera de aprovação
+Estado: aprovado
 
 ## Intenção e porquê
 
@@ -138,18 +138,27 @@ todo") e a lista de material do catálogo.
 
 ### 3. Nova ligação
 
-Trocar, nos dois sítios de `js/game.js` (linhas ~823 e ~1139), a base
-`https://www.pedrovicente.pt/pt/games#<ancora>` pela nova base do GitHub.
-Atualizar também a menção no README (linha 131) e o comentário em
-`js/data.js` (linhas 168, 388). Formato exato depende da pergunta em
-aberto.
+Link novo: `https://neteinstein.github.io/MultiversoDaLoucura/` (o próprio
+jogo, no repositório renomeado de NewYearGame para MultiversoDaLoucura).
+Como é uma página única, **não tem âncoras por jogo**: as ligações "Jogo
+original" de cada duelo passam todas a apontar para esse endereço único
+(sem `#<ancora>`).
 
-## Em aberto (decisão do utilizador)
+- `js/game.js` (dois sítios, ~823 e ~1139): a ligação por duelo passa a
+  `https://neteinstein.github.io/MultiversoDaLoucura/`. Mantém-se o
+  `d.base.nome` como texto visível; o rótulo "Jogo original:" fica como
+  está (decisão do implementador, fácil de trocar se o utilizador quiser).
+  O campo `base.ancora` deixa de ser usado na URL (pode ficar nos dados).
+- README: atualizar a menção a pedrovicente.pt (linha 131) e o link de
+  **Jogar** (linha 7), que estava em `neteinstein.github.io/NewYearGame/`,
+  para `.../MultiversoDaLoucura/`, já que o repositório mudou.
+- `js/data.js`: atualizar os comentários que referem pedrovicente.pt/games
+  (linhas 168, 388).
 
-- **Qual é o novo link do GitHub?** E as âncoras por jogo (`#<ancora>`)
-  continuam a valer lá (ex.: é um GitHub Pages com os mesmos `#`), ou passa
-  a ser uma ligação única igual para todos os duelos? Sem isto não dá para
-  fazer o ponto 3.
+## Resolvido
+
+- Link novo do GitHub: `https://neteinstein.github.io/MultiversoDaLoucura/`,
+  ligação única para todos os duelos (sem âncoras).
 
 ## Deixado ao implementador
 
