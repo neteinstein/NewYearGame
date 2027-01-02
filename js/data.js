@@ -797,7 +797,7 @@ window.MULTIVERSO = {
       ]
     },
 
-    /* Mais jogos de 4+ de pedrovicente.pt/games: jogam-se todos ao mesmo tempo (ou em roda), com um por jogador, para dar de 2 a 10 famílias */
+    /* Mais jogos de festa de 4+: jogam-se todos ao mesmo tempo (ou em roda), com um por jogador, para dar de 2 a 10 famílias */
     pauscair: {
       nome: 'Paus a Cair', icone: '🥢',
       base: { nome: 'Pau que Cai', ancora: 'falling-stick' },
