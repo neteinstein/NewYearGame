@@ -795,6 +795,229 @@ window.MULTIVERSO = {
         'Tocam-se 10 músicas, de todas as idades.',
         'Ganha quem tiver mais pontos. Em caso de empate, mais uma música.'
       ]
+    },
+
+    /* Mais jogos de 4+ de pedrovicente.pt/games: jogam-se todos ao mesmo tempo (ou em roda), com um por jogador, para dar de 2 a 10 famílias */
+    pauscair: {
+      nome: 'Paus a Cair', icone: '🥢',
+      base: { nome: 'Pau que Cai', ancora: 'falling-stick' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 pau comprido por jogador (cabo de vassoura, régua grande ou tubo de cartão)'],
+      regras: [
+        'Todos em roda, cada um de pé com o seu pau em equilíbrio no chão, um dedo em cima da ponta.',
+        'Ao sinal do Guardião do Portal, toda a gente larga o seu pau e corre a agarrar o do vizinho do lado combinado, antes de ele cair.',
+        'Quem deixar cair o pau sai. A cada ronda, chegam-se mais para trás, para ficar mais difícil.',
+        'Ganha o último em jogo.'
+      ],
+      nota: 'É um jogo de roda: com duas famílias, joga-se a passar de uma para a outra.'
+    },
+    roubalacos: {
+      nome: 'Rouba-Laços', icone: '🎀',
+      base: { nome: 'Rouba-Laços', ancora: 'bow-snatch' },
+      jogadores: 'qualquer', tempo: 180, musica: 'danca',
+      material: ['5 laços de presente (ou molas da roupa) por jogador, presos na roupa'],
+      regras: [
+        'Cada jogador prende 5 laços na roupa: braços, costas e pernas.',
+        'Enquanto a música toca, todos tentam arrancar os laços dos outros e proteger os seus.',
+        'Laço arrancado fica na mão de quem o apanhou. Não vale agarrar nem empurrar ninguém.',
+        'Quando a música pára, ganha quem tiver mais laços na mão (os que ainda estão presos à própria roupa não contam).'
+      ]
+    },
+    bengalas: {
+      nome: 'Bengalas Musicais', icone: '🍭',
+      base: { nome: 'Bengalas Musicais', ancora: 'musical-candy-canes' },
+      jogadores: 'qualquer', tempo: 180, musica: 'danca', silencio: true,
+      material: ['Bengalas de rebuçado ou lápis: uma a menos do que os jogadores', '1 mesa no meio'],
+      regras: [
+        'As bengalas ficam no meio da mesa: uma a menos do que os jogadores.',
+        'Enquanto a música toca, todos andam à volta da mesa. O Guardião do Portal pára-a quando quiser (tecla T ou o botão do cronómetro).',
+        'Quando a música pára, cada um agarra uma bengala. Quem ficar sem bengala sai, e tira-se mais uma.',
+        'Ganha quem agarrar a última bengala.'
+      ]
+    },
+    presenteluvas: {
+      nome: 'O Presente das Luvas', icone: '🧤',
+      base: { nome: 'Presente com Luvas de Forno', ancora: 'oven-glove-present' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 presente com muitas camadas de papel de embrulho', '1 par de luvas de forno', '1 dado'],
+      regras: [
+        'Todos em roda. O presente e as luvas de forno andam à volta num sentido; o dado anda no outro.',
+        'Cada jogador lança o dado à vez. Quem tirar 6 veste as luvas e desembrulha o presente enquanto puder.',
+        'Assim que outro jogador tirar 6, as luvas passam para ele, mesmo a meio de uma camada.',
+        'Ganha quem abrir a última camada e ficar com o presente.'
+      ]
+    },
+    marshmallows: {
+      nome: 'Marshmallows à Palhinha', icone: '🍡',
+      base: { nome: 'Marshmallows com Palhinha', ancora: 'marshmallows-with-a-straw' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['1 palhinha grossa por jogador', 'Uma taça de mini-marshmallows', '1 copo vazio por jogador'],
+      regras: [
+        'Cada jogador tem uma palhinha, um copo vazio e os marshmallows à frente.',
+        'Ao sinal, aspirem um marshmallow com a palhinha, sem mãos, e levem-no até ao copo.',
+        'Só conta o marshmallow que fica dentro do copo. Mãos atrás das costas.',
+        'Ganha quem tiver mais marshmallows no copo ao fim de 1 minuto.'
+      ],
+      nota: 'Atenção a quem se engasga com facilidade.'
+    },
+    torredados: {
+      nome: 'Torre de Dados', icone: '🎲',
+      base: { nome: 'Torre de Dados com Pauzinhos', ancora: 'chopstick-dice-tower' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['1 par de pauzinhos (hashi) por jogador', '6 a 10 dados por jogador'],
+      regras: [
+        'Cada jogador tem os seus dados espalhados e um par de pauzinhos.',
+        'Ao sinal, peguem nos dados só com os pauzinhos e empilhem-nos numa torre.',
+        'Se a torre cair, recomeça-se. Só conta a torre de pé no fim.',
+        'Ganha quem tiver a torre mais alta ao fim de 1 minuto.'
+      ]
+    },
+    ataquecopos: {
+      nome: 'Ataque dos Copos', icone: '🥤',
+      base: { nome: 'Ataque de Copos', ancora: 'stack-attack' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['10 copos de plástico por jogador', '1 mesa'],
+      regras: [
+        'Cada jogador começa com 10 copos numa só pilha.',
+        'Ao sinal, montem uma pirâmide (4-3-2-1) e, a seguir, voltem a juntar tudo numa pilha só.',
+        'Se algum copo cair da mesa, apanha-se e continua-se.',
+        'Os lugares são pela ordem em que acabam, com a pilha outra vez feita.'
+      ]
+    },
+    sentarebenta: {
+      nome: 'Senta e Rebenta', icone: '🎈',
+      base: { nome: 'Rebentar Balões Sentado', ancora: 'sitting-pop' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 balão cheio por jogador', '1 cadeira por jogador'],
+      regras: [
+        'Cada jogador tem uma cadeira a uns metros e um balão no chão à sua frente.',
+        'Ao sinal, levem o balão até à cadeira e rebentem-no sentando-se em cima dele. Sem mãos para rebentar.',
+        'Se o balão fugir, vão buscá-lo e voltam.',
+        'Os lugares são pela ordem em que rebentam o balão.'
+      ],
+      nota: 'Atenção a quem tem medo do barulho dos balões.'
+    },
+    balaocabeca: {
+      nome: 'Balão na Testa', icone: '🎈',
+      base: { nome: 'Balão na Cabeça', ancora: 'balloon-balance' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 balão cheio por jogador', 'Fita-cola para marcar a partida e a meta'],
+      regras: [
+        'Cada jogador equilibra um balão em cima da cabeça, sem lhe tocar, e põe as mãos atrás das costas.',
+        'Ao sinal, caminhem até à meta, a uns 5 metros.',
+        'Se o balão cair, voltam à partida.',
+        'Os lugares são pela ordem de chegada com o balão na cabeça.'
+      ]
+    },
+    puzzlecereais: {
+      nome: 'Puzzle da Caixa de Cereais', icone: '🧩',
+      base: { nome: 'Puzzle da Caixa de Cereais', ancora: 'cereal-scramble' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['1 frente de caixa de cereais por jogador, cortada em bocados e baralhada'],
+      regras: [
+        'Cada jogador recebe, virados para baixo, os bocados da sua caixa de cereais baralhados.',
+        'Ao sinal, montem a imagem da caixa o mais depressa possível.',
+        'Não vale espreitar os bocados de outro jogador.',
+        'Ganha o primeiro a montar a caixa inteira. Ao fim de 1 minuto, ganha quem tiver mais montado.'
+      ]
+    },
+    agulhas: {
+      nome: 'Enfia as Agulhas', icone: '🧵',
+      base: { nome: 'Enfiar as Agulhas', ancora: 'thread-it' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['10 agulhas de buraco grande por jogador, espetadas numa esponja', '1 fio de 30 cm por jogador'],
+      regras: [
+        'Cada jogador tem 10 agulhas espetadas de pé numa esponja e um fio na mão.',
+        'Ao sinal, enfiem o mesmo fio por todas as agulhas, uma a uma.',
+        'Se o fio sair, continua-se de onde ficou.',
+        'Ganha o primeiro a passar o fio pelas 10 agulhas, ou quem enfiar mais num minuto.'
+      ],
+      nota: 'Agulhas de ponta romba e buraco grande, para não picar ninguém.'
+    },
+    bolascolher: {
+      nome: 'Bolas na Colher', icone: '🥄',
+      base: { nome: 'Bolas na Colher', ancora: 'scoop-it-up' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 colher por jogador', '6 bolas de pingue-pongue por jogador', '2 taças por jogador'],
+      regras: [
+        'Cada jogador tem duas taças: uma com 6 bolas, a outra vazia.',
+        'Ao sinal, passem as bolas de uma taça para a outra, uma a uma, só com a colher numa mão.',
+        'Bola que caia no chão volta para a taça de partida.',
+        'Ganha o primeiro a passar as 6 bolas.'
+      ]
+    },
+    arroz: {
+      nome: 'Arroz com Pauzinhos', icone: '🍚',
+      base: { nome: 'Arroz com Pauzinhos', ancora: 'rice-bowl' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['1 par de pauzinhos (hashi) por jogador', '2 taças por jogador, uma com arroz'],
+      regras: [
+        'Cada jogador tem uma taça com arroz e uma taça vazia ao lado.',
+        'Ao sinal, passem o máximo de arroz de uma taça para a outra, só com os pauzinhos numa mão.',
+        'Arroz que caia na mesa não conta.',
+        'Ganha quem tiver mais arroz na taça de chegada ao fim de 1 minuto.'
+      ]
+    },
+    torremacas: {
+      nome: 'Torre de Maçãs', icone: '🍎',
+      base: { nome: 'Torre de Maçãs', ancora: 'apple-stacks' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['5 maçãs por jogador', '1 mesa'],
+      regras: [
+        'Cada jogador tem 5 maçãs à frente, na mesa.',
+        'Ao sinal, empilhem as maçãs numa torre o mais alta possível.',
+        'A torre tem de ficar de pé três segundos para contar. Se cair, recomeça-se.',
+        'Ganha quem empilhar as 5 primeiro, ou a torre mais alta ao fim de 1 minuto.'
+      ]
+    },
+    coposalta: {
+      nome: 'Copo Saltitão', icone: '🥤',
+      base: { nome: 'Copo Saltitão', ancora: 'leapfrog-cup' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['10 copos de plástico por jogador', '1 mesa comprida'],
+      regras: [
+        'Cada jogador tem uma fila de copos virados para baixo e um copo na mão, na ponta da fila.',
+        'Ao sinal, soprem por baixo do copo da mão para ele dar um salto e pousar em cima do seguinte.',
+        'Continua-se de copo em copo até ao fim da fila. Sem mãos.',
+        'Ganha o primeiro a levar o copo até ao fim da fila.'
+      ]
+    },
+    sopracopos: {
+      nome: 'Sopra de Copo em Copo', icone: '🏓',
+      base: { nome: 'Sopra a Bola de Copo em Copo', ancora: 'blow-the-ball-from-cup-to-cup' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['8 a 10 copos com um dedo de água por jogador, em fila', '1 bola de pingue-pongue por jogador'],
+      regras: [
+        'Cada jogador tem uma fila de copos com água e a bola no primeiro copo.',
+        'Ao sinal, soprem a bola para ela saltar de um copo para o seguinte.',
+        'Se a bola cair fora, volta ao primeiro copo. Sem mãos.',
+        'Os lugares são pela ordem em que levam a bola ao último copo.'
+      ]
+    },
+    pescabengala: {
+      nome: 'Pesca com Bengala', icone: '🎣',
+      base: { nome: 'Pesca da Garrafa com Bengala', ancora: 'candy-cane-bottle-fishing' },
+      jogadores: 'qualquer', tempo: 60,
+      material: ['1 garrafa de plástico vazia por jogador', '1 bengala de rebuçado (ou um gancho) com um fio atado, por jogador'],
+      regras: [
+        'Cada jogador segura uma bengala com um fio preso na ponta, como uma cana de pesca.',
+        'A garrafa está de pé no chão. Ao sinal, enganchem o fio no gargalo e arrastem a garrafa até à meta.',
+        'Só o fio pode tocar na garrafa: nada de mãos nem pés.',
+        'Os lugares são pela ordem de chegada à meta.'
+      ]
+    },
+    papelembrulho: {
+      nome: 'Corrida no Papel de Embrulho', icone: '🎁',
+      base: { nome: 'Corrida em Papel de Embrulho', ancora: 'wrapping-paper-race' },
+      jogadores: 'qualquer', tempo: 0,
+      material: ['1 rolo de papel de embrulho por jogador', '1 cadeira por jogador'],
+      regras: [
+        'Cada jogador desenrola uma faixa comprida de papel de embrulho no chão e senta-se numa cadeira na ponta.',
+        'Ao sinal, avancem puxando o papel só com os pés, sem tocar no chão com as mãos, até à meta.',
+        'Se o papel rasgar, continua-se no bocado que sobrar.',
+        'Os lugares são pela ordem de chegada.'
+      ],
+      nota: 'Cadeiras estáveis e chão livre à volta.'
     }
   },
 

@@ -40,7 +40,7 @@ O botão **Configurar**, no topo, abre a configuração em qualquer altura. Tem 
 - Em cada ronda: a ordem das perguntas, quais entram e quais ficam de fora, e se há anomalia. Cada pergunta mostra a família sobre quem é. As setas para cima e para baixo mudam a ordem e, na ponta da lista, passam a pergunta para a ronda vizinha.
 - **Baralhar as perguntas** volta a misturá-las: uma sobre cada família em cada ronda, por ordem aleatória.
 - Os duelos sobem e descem dentro da ronda e passam para a coluna vizinha com as setas para os lados: outra ronda ou a ronda final.
-- **+ Juntar duelo** abre o **catálogo**: os duelos que não estão em nenhuma coluna (há 50 ao todo). Carrega num para o juntar a essa coluna; o `?` mostra como se joga e o material. O `×` ao lado de um duelo devolve-o ao catálogo.
+- **+ Juntar duelo** abre o **catálogo**: os duelos que não estão em nenhuma coluna (há 68 ao todo). Carrega num para o juntar a essa coluna; o `?` mostra como se joga e o material. O `×` ao lado de um duelo devolve-o ao catálogo.
 - **Repor a ordem original** volta às rondas e aos duelos de `js/data.js`, com as perguntas outra vez baralhadas.
 
 - Carregar no nome de um duelo abre a ficha dele: como se joga, quem joga, material e pontos.
@@ -120,13 +120,13 @@ As quantidades são para quatro famílias; com mais ou menos, conta um por jogad
 | Desafio de Poseidon, Deus dos Mares | adultos, e uma criança no twist | 1 batata de Poseidon por jogador (ganha quem aguentar mais tempo com uma na boca) |
 | Electro Boost | só adultos | a máquina dos choques |
 
-### O catálogo: mais 39 duelos de reserva
+### O catálogo: mais 57 duelos de reserva
 
 Escolhidos por pedirem pouco material, darem para quatro ou mais jogadores e serem de rir. Entram no jogo pela «Ordem do jogo» (**+ Juntar duelo**) ou jogam-se a meio, pelo Mapa.
 
 - **Sem material nenhum:** Guerra dos Polegares, O Rei Manda (crianças), Ninja, Pedra, Papel, Multiverso, Mala para o Multiverso, Estátuas do Multiverso.
-- **Com o que há em casa:** Colher no Nariz, Não Deixes Cair o Copo, Levanta-te e Anda, Copos às Cambalhotas (copos de plástico), Moedas no Cotovelo, Dentro ou Fora (uma corda ou fita-cola), Luta das Meias (crianças), Caça ao Par (meias), Livro na Cabeça, Mãos Cruzadas (uma mesa), Dança das Cadeiras, Batata Quente, Limbo Interdimensional (cabo de vassoura), Sopro na Parede (folhas A4), A Caixa Encolhe (caixa de cereais), Veste a Camisola (camisola larga e balão), Quem Sou Eu? (post-its), Adivinha a Música (telemóvel e coluna), Colheres (baralho de cartas e colheres), Corrida até 50 (2 dados, papel e caneta).
-- **Com uma ida à despensa:** Gravidade Zero e Marcha do Pinguim (balões), Garrafa Acrobata e Pesca da Garrafa (garrafas de plástico e palhinhas), Bola ao Sopro (bolas de pingue-pongue e palhinhas), Desenrola o Rolo e Na Teia da Aranha Gigante (papel higiénico), Corrida do Ovo na Colher (ovos cozidos), Degelo Global (cubos de gelo), Desembrulha com Uma Mão (rebuçados), Corrida das Serpentinas, Língua-da-Sogra Demolidora, Tromba Demolidora (meias-calças, bolas de ténis e garrafas vazias).
+- **Com o que há em casa:** Colher no Nariz, Não Deixes Cair o Copo, Levanta-te e Anda, Copos às Cambalhotas (copos de plástico), Moedas no Cotovelo, Dentro ou Fora (uma corda ou fita-cola), Luta das Meias (crianças), Caça ao Par (meias), Livro na Cabeça, Mãos Cruzadas (uma mesa), Dança das Cadeiras, Batata Quente, Limbo Interdimensional (cabo de vassoura), Sopro na Parede (folhas A4), A Caixa Encolhe (caixa de cereais), Veste a Camisola (camisola larga e balão), Quem Sou Eu? (post-its), Adivinha a Música (telemóvel e coluna), Colheres (baralho de cartas e colheres), Corrida até 50 (2 dados, papel e caneta), Paus a Cair (um pau por jogador), Ataque dos Copos e Copo Saltitão (copos de plástico), Senta e Rebenta e Balão na Testa (balões e cadeiras), Sopra de Copo em Copo e Bolas na Colher (copos, palhinhas e bolas de pingue-pongue), Torre de Dados e Arroz com Pauzinhos (pauzinhos, dados e arroz), Torre de Maçãs (maçãs), Puzzle da Caixa de Cereais (uma caixa de cereais), Enfia as Agulhas (agulhas e uma esponja), O Presente das Luvas (luvas de forno, um dado e um presente embrulhado).
+- **Com uma ida à despensa:** Gravidade Zero e Marcha do Pinguim (balões), Garrafa Acrobata e Pesca da Garrafa (garrafas de plástico e palhinhas), Bola ao Sopro (bolas de pingue-pongue e palhinhas), Desenrola o Rolo e Na Teia da Aranha Gigante (papel higiénico), Corrida do Ovo na Colher (ovos cozidos), Degelo Global (cubos de gelo), Desembrulha com Uma Mão (rebuçados), Corrida das Serpentinas, Língua-da-Sogra Demolidora, Tromba Demolidora (meias-calças, bolas de ténis e garrafas vazias), Rouba-Laços (laços ou molas da roupa), Bengalas Musicais (bengalas de rebuçado), Marshmallows à Palhinha (marshmallows e palhinhas), Pesca com Bengala (garrafas e uma bengala com fio), Corrida no Papel de Embrulho (rolos de papel de embrulho).
 
 Quase todos os duelos vêm de [pedrovicente.pt/games](https://www.pedrovicente.pt/pt/games); cada diapositivo e cada ficha têm a ligação para o jogo original.
 
