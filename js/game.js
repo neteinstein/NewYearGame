@@ -169,6 +169,7 @@
     return {
       v: V,
       familias, desig,   // desig: como se chamam os grupos no jogo, 'familias' ou 'equipas'
+      festejo: { tipo: 'ano', ano: null, texto: '' },   // motivo do festejo: passagem de ano (ano null = automático, pela data) ou { tipo:'outro', texto }
       pronto,            // a primeira configuração já foi feita? Enquanto não for, o jogo abre na configuração a perguntar quem joga
       idx: 0, passo: 0, onde: pronto ? 'titulo' : 'config', plano: planoNovo(familias),
       pontos: Object.fromEntries(familias.map(f => [f.id, 0])),
@@ -210,6 +211,7 @@
       Object.assign(E, s);
       E.familias = arranjarFamilias(E.familias) || familiasPorPreencher();
       E.desig = E.desig === 'equipas' ? 'equipas' : 'familias';
+      E.festejo = arranjarFestejo(E.festejo);
       E.pronto = !!E.pronto;
       if (!E.pontos || typeof E.pontos !== 'object') E.pontos = {};
       for (const f of E.familias) if (typeof E.pontos[f.id] !== 'number') E.pontos[f.id] = 0;
@@ -265,6 +267,19 @@
   const temProgresso = () => E.historico.length > 0 || Object.values(E.pontos).some(p => p > 0) || E.idx > 1;
 
   function anos() { const d = new Date(), y = d.getFullYear(); return d.getMonth() <= 5 ? [y - 1, y] : [y, y + 1]; }
+  /* Normaliza o motivo do festejo guardado. Mantém o separador escolhido (ano/outro); os textos e anos são limpos. */
+  function arranjarFestejo(x) {
+    x = x || {};
+    const texto = String(x.texto ?? '').trim().slice(0, 40);
+    let ano = Math.round(+x.ano);
+    if (!(ano >= 2000 && ano <= 2100)) ano = null;
+    return { tipo: x.tipo === 'outro' ? 'outro' : 'ano', ano, texto };
+  }
+  const festejoAtual = () => arranjarFestejo(E.festejo);
+  /* Os anos a mostrar: a passagem fixada (ano-1 → ano) ou, por omissão, os dois anos calculados pela data */
+  function anosFestejo() { const f = festejoAtual(); return f.tipo === 'ano' && f.ano ? [f.ano - 1, f.ano] : anos(); }
+  /* O motivo livre a mostrar, ou null quando é passagem de ano (inclui «outro» ainda sem texto) */
+  function motivoLivre() { const f = festejoAtual(); return f.tipo === 'outro' && f.texto ? f.texto : null; }
   function tituloRonda(i) {
     const r = D.rondas[i], f = donoRonda(i), orig = (D.familias.find(x => x.id === f.id) || f).tema;
     return f.tema !== orig ? `Universo ${f.tema}` : r.titulo;
@@ -995,6 +1010,19 @@
       const mat = v === 'material' ? listaMaterial() : [], itens = mat.flatMap(x => x.material.map((_, i) => `${x.chave}:${i}`));
       const n = E.familias.length, setup = !E.pronto;   // setup: a primeira configuração, antes de o jogo abrir
       const numeros = Array.from({ length: MAX_EQ - MIN_EQ + 1 }, (_, k) => k + MIN_EQ).map(k => `<button class="mini" data-acao="cfg-num" data-n="${k}" aria-pressed="${k === n}">${k}</button>`).join('');
+      const Ff = festejoAtual(), anoBase = anos()[1];
+      const festejoAnos = ['auto', ...Array.from({ length: 5 }, (_, k) => anoBase + k)]
+        .map(a => `<button class="mini" data-acao="cfg-festejo-ano" data-ano="${a}" aria-pressed="${a === 'auto' ? Ff.ano == null : Ff.ano === a}">${a === 'auto' ? 'Automático' : a}</button>`).join('');
+      const festejoBloco = `<div class="dica cfg-festejo">
+              <b>Motivo do festejo</b>
+              <span class="cfg-num cfg-festejo-tipo" role="group" aria-label="Motivo do festejo">
+                <button class="mini" data-acao="cfg-festejo-tipo" data-tipo="ano" aria-pressed="${Ff.tipo === 'ano'}">Passagem de ano</button>
+                <button class="mini" data-acao="cfg-festejo-tipo" data-tipo="outro" aria-pressed="${Ff.tipo === 'outro'}">Outro motivo</button>
+              </span>
+              ${Ff.tipo === 'ano'
+                ? `<span class="cfg-num cfg-festejo-anos" role="group" aria-label="Ano da passagem">${festejoAnos}</span>`
+                : `<input class="cfg-festejo-texto" data-festejo="texto" maxlength="40" autocomplete="off" placeholder="Ex.: Festa de anos do Zé" value="${esc(Ff.texto || '')}" aria-label="Motivo do festejo">`}
+            </div>`;
       const dica = {
         familias: tr(setup
           ? `Em cada família, escreve o nome e junta os adultos e as crianças (Enter junta cada pessoa). O tema e o avatar são à escolha.${n > 4 ? ' Com mais de quatro, a lista desliza para o lado.' : ''}`
@@ -1014,7 +1042,7 @@
           <header class="cab config-cab">
             <h1>${setup ? 'Primeiro, quem joga?' : 'Configurar o Multiverso'}</h1>
             <nav class="config-abas" aria-label="O que queres configurar">${aba('familias', tr('Famílias e pontos'))}${aba('ordem', 'Ordem do jogo')}${aba('material', 'Material')}</nav>
-            ${v === 'familias' ? `<div class="dica cfg-quantas"><b>${tr('Quantas famílias jogam?')}</b><span class="cfg-num" role="group" aria-label="${tr('Quantas famílias jogam')}">${numeros}</span><span>${dica}</span></div>` : `<p class="dica">${dica}</p>`}
+            ${v === 'familias' ? `<div class="dica cfg-quantas"><b>${tr('Quantas famílias jogam?')}</b><span class="cfg-num" role="group" aria-label="${tr('Quantas famílias jogam')}">${numeros}</span><span>${dica}</span></div>${festejoBloco}` : `<p class="dica">${dica}</p>`}
           </header>
           ${v === 'ordem' ? planoHTML() : v === 'material' ? materialHTML(mat) : familiasCfgHTML()}
           <div class="acoes">${botoes}<button class="btn" data-acao="avancar">${E.pausa ? 'Voltar ao jogo' : setup ? 'Está pronto: abrir o jogo' : 'Tudo pronto'}</button></div>
@@ -1811,6 +1839,16 @@
 
     /* configuração */
     'cfg-vista'(el) { cfgVista = ['ordem', 'material'].includes(el.dataset.vista) ? el.dataset.vista : 'familias'; Som.clique(); mostrar(0, true); },
+    'cfg-festejo-tipo'(el) {
+      const f = festejoAtual();
+      E.festejo = { tipo: el.dataset.tipo === 'outro' ? 'outro' : 'ano', ano: f.ano, texto: f.texto };
+      guardar(); Som.clique(); mostrar(0, true);
+    },
+    'cfg-festejo-ano'(el) {
+      const f = festejoAtual(), a = el.dataset.ano;
+      E.festejo = { tipo: 'ano', ano: a === 'auto' ? null : (Math.round(+a) || null), texto: f.texto };
+      guardar(); Som.clique(); mostrar(0, true);
+    },
     'ver-duelo': el => { Som.clique(); abrirDuelo(el.dataset.d, !!el.dataset.cat); },
     catalogo: el => { Som.clique(); abrirCatalogo(el.dataset.modo || 'ver', el.dataset.g); },
     'catalogo-voltar'() { Som.clique(); if (cat) abrirCatalogo(cat.modo, cat.g); else fecharJanela(); },
@@ -1988,6 +2026,10 @@
     if (el.dataset && el.dataset.pontos) {   // pontuação definida à mão, para recomeçar sem perder os pontos
       E.pontos[el.dataset.pontos] = Math.max(0, Math.min(99999, Math.round(+el.value) || 0));
       placarSujo = true; guardar(); return;
+    }
+    if (el.dataset && el.dataset.festejo === 'texto') {   // motivo do festejo escrito à mão
+      E.festejo = { tipo: 'outro', ano: festejoAtual().ano, texto: el.value };
+      guardar(); return;
     }
     if (!el.dataset || !el.dataset.campo) return;
     E.familias.find(f => f.id === el.dataset.fam)[el.dataset.campo] = el.value;
