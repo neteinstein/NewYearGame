@@ -1450,7 +1450,7 @@
 
   /* Contagem decrescente para a meia-noite no último diapositivo */
   function relogioFim() {
-    if (festejoAtual().tipo !== 'ano') return;   // motivo livre: não há meia-noite para contar
+    if (motivoLivre()) return;   // motivo livre escrito: não há meia-noite para contar (sem texto, é passagem de ano e conta-se)
     const alvo = new Date(anosFestejo()[1], 0, 1);   // 1 de Janeiro do ano escolhido (ou do automático)
     let eraFesta = null;
     const tic = () => {
